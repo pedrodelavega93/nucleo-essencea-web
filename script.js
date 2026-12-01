@@ -1183,12 +1183,12 @@ if (difusoresScrollBottom) {
    ============================================================ */
 (function initCart() {
   const PRODUCT_INFO = {
-    a60:        { name: 'Difusor A60',      price: 1199 },
+    a60:        { name: 'Difusor A60',      price: 1499 },
     a300:       { name: 'Difusor A300',     price: 3999 },
     a1000:      { name: 'Difusor A1000',    price: 8999 },
     a3000:      { name: 'Difusor A3000',    price: 11999 },
     a5000:      { name: 'Difusor A5000',    price: 16999 },
-    carpro:     { name: 'CAR PRO',          price: 1399 },
+    carpro:     { name: 'CAR PRO',          price: 1599 },
     aerosol250: { name: 'Home Spray 250 ml', price: 600 },
     perfume30:  { name: 'Perfume 30 ml',    price: 280 },
     perfume60:  { name: 'Perfume 60 ml',    price: 390 },
