@@ -81,12 +81,16 @@ const PRODUCTS = {
   aceite250:  { price: 'price_1Tv3IZB3WyWa7QbI7tGML2Gm',  mode: 'payment' },
   aceite500:  { price: 'price_1Tv3K1B3WyWa7QbILWSjSq8X',  mode: 'payment' },
   aceite1l:   { price: 'price_1Tv3KWB3WyWa7QbIzTlhYuNC',   mode: 'payment' },
-  a60:        { price: 'price_1Tv398B3WyWa7QbIucxCNSDA', mode: 'payment' },
+  // A60 y CAR PRO: el precio vigente se define aquí con "amount" (centavos
+  // MXN) y tiene prioridad sobre el precio guardado en Stripe. Del Price
+  // de Stripe solo se toman el nombre y la foto del producto.
+  // Precios desde dic 2026: A60 $1,499 · CAR PRO $1,599.
+  a60:        { price: 'price_1Tv398B3WyWa7QbIucxCNSDA', mode: 'payment', amount: 149900 },
   a300:       { price: 'price_1TvARuB3WyWa7QbI6Z86y3hi',       mode: 'payment' },
   a1000:      { price: 'price_1TvAUFB3WyWa7QbIPrrvWx5C',      mode: 'payment' },
   a3000:      { price: 'price_1TvAWYB3WyWa7QbITt7KyO7O',      mode: 'payment' },
   a5000:      { price: 'price_1TvAXmB3WyWa7QbI2zUc9Hp9',      mode: 'payment' },
-  carpro:     { price: 'price_1TvAZFB3WyWa7QbIBlc2cVVN',     mode: 'payment' },
+  carpro:     { price: 'price_1TvAZFB3WyWa7QbIBlc2cVVN',     mode: 'payment', amount: 159900 },
   esencia:    { price: 'price_1Tv9vlB3WyWa7QbIZL61UoVI',    mode: 'subscription', label: 'Renta de Difusores — Esencia' },
   aura:       { price: 'price_1Tv9yfB3WyWa7QbILG8VV0D1',       mode: 'subscription', label: 'Renta de Difusores — Aura' },
   sublime:    { price: 'price_1Tv9zNB3WyWa7QbIMywDaXBB',    mode: 'subscription', label: 'Renta de Difusores — Sublime' },
@@ -309,7 +313,7 @@ module.exports = async (req, res) => {
           productData.images = priceObj.product.images;
         }
 
-        renglones.push({ item, qty, variantes, productData, regularCents: priceObj.unit_amount, fijo: false });
+        renglones.push({ item, qty, variantes, productData, regularCents: product.amount || priceObj.unit_amount, fijo: false });
       }
 
       // ---- Precios: normales de Stripe, o Buen Fin si está activo ----
@@ -529,7 +533,20 @@ module.exports = async (req, res) => {
         },
       };
     } else {
-      lineItem = { price: product.price, quantity: 1 };
+      if (product.amount) {
+        // Precio definido en este archivo (ver A60 / CAR PRO arriba).
+        const priceObj = await stripe.prices.retrieve(product.price, { expand: ['product'] });
+        const productData = { name: (priceObj.product && priceObj.product.name) || productKey };
+        if (priceObj.product && Array.isArray(priceObj.product.images) && priceObj.product.images.length) {
+          productData.images = priceObj.product.images;
+        }
+        lineItem = {
+          quantity: 1,
+          price_data: { currency: 'mxn', unit_amount: product.amount, product_data: productData },
+        };
+      } else {
+        lineItem = { price: product.price, quantity: 1 };
+      }
     }
 
     const sessionConfig = {
