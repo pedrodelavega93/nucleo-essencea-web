@@ -1455,23 +1455,22 @@
         <button type="button" data-stars="5" aria-label="5 estrellas">★</button>
       </div>
 
-      <label class="review-label" for="reviewProduct">¿Qué compraste o contrataste? (opcional)</label>
-      <select id="reviewProduct" class="review-input">
-        <option value="">— Elige una opción —</option>
-        <option>Difusor A60 Bluetooth</option>
-        <option>Difusor A300</option>
-        <option>Difusor A1000</option>
-        <option>Difusor A3000</option>
-        <option>Difusor A5000</option>
-        <option>Difusor CAR PRO</option>
-        <option>Perfume</option>
-        <option>Home Spray</option>
-        <option>Aceite ambiental</option>
-        <option>Renta de difusores</option>
-        <option>Suscripción de aromas</option>
-        <option>Aromatización de evento</option>
-        <option>Otro</option>
-      </select>
+      <span class="review-label">¿Qué compraste o contrataste? (opcional, puedes elegir varios)</span>
+      <div class="review-chips" id="reviewProducts" role="group" aria-label="Productos o servicios">
+        <button type="button" class="review-chip" aria-pressed="false">Difusor A60 Bluetooth</button>
+        <button type="button" class="review-chip" aria-pressed="false">Difusor A300</button>
+        <button type="button" class="review-chip" aria-pressed="false">Difusor A1000</button>
+        <button type="button" class="review-chip" aria-pressed="false">Difusor A3000</button>
+        <button type="button" class="review-chip" aria-pressed="false">Difusor A5000</button>
+        <button type="button" class="review-chip" aria-pressed="false">Difusor CAR PRO</button>
+        <button type="button" class="review-chip" aria-pressed="false">Perfume</button>
+        <button type="button" class="review-chip" aria-pressed="false">Home Spray</button>
+        <button type="button" class="review-chip" aria-pressed="false">Aceite ambiental</button>
+        <button type="button" class="review-chip" aria-pressed="false">Renta de difusores</button>
+        <button type="button" class="review-chip" aria-pressed="false">Suscripción de aromas</button>
+        <button type="button" class="review-chip" aria-pressed="false">Aromatización de evento</button>
+        <button type="button" class="review-chip" aria-pressed="false">Otro</button>
+      </div>
 
       <label class="review-label" for="reviewComment">Tu comentario</label>
       <textarea id="reviewComment" class="review-input" rows="4" maxlength="1000" placeholder="¿Qué te pareció tu producto o servicio?" required></textarea>

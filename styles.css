@@ -3639,3 +3639,13 @@ textarea.review-input{ resize:vertical; min-height:96px; }
 .envio-code-ok[hidden]{ display:none; }
 .envio-code-ok button{ padding:6px 10px; border-color:var(--line); color:var(--muted); }
 .envio-code-err{ color:#e08a8a; font-size:0.76rem; margin:6px 0 0; min-height:0; }
+
+/* Reseñas: productos (se pueden elegir varios) */
+.review-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+.review-chip{
+  padding:8px 13px; border-radius:999px; border:1px solid var(--line); background:var(--black);
+  color:var(--muted); font-family:'Jost',sans-serif; font-size:0.8rem; cursor:pointer;
+  transition:background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.review-chip.on{ background:var(--gold); border-color:var(--gold); color:var(--black); font-weight:500; }
+.review-chip.on::before{ content:'✓ '; }

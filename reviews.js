@@ -146,6 +146,7 @@
   }
   function reiniciar() {
     form.reset();
+    chipsProducto.forEach(function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
     estrellas = 0;
     pintarEstrellas(0);
     fotos = [];
@@ -179,6 +180,19 @@
       pintarEstrellas(estrellas);
     });
   });
+
+  // Productos: se pueden marcar varios (toca para marcar / desmarcar)
+  var chipsProducto = document.querySelectorAll('#reviewProducts .review-chip');
+  chipsProducto.forEach(function (c) {
+    c.addEventListener('click', function () {
+      var on = c.classList.toggle('on');
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+  function productosElegidos() {
+    return Array.prototype.filter.call(chipsProducto, function (c) { return c.classList.contains('on'); })
+      .map(function (c) { return c.textContent.trim(); });
+  }
 
   // Contador de caracteres
   $('reviewComment').addEventListener('input', function () {
@@ -274,7 +288,7 @@
         action: 'review_submit',
         nombre: nombre,
         estrellas: estrellas,
-        producto: $('reviewProduct').value,
+        producto: productosElegidos().join(', '),
         comentario: comentario,
         fotos: fotos,
         sitio_web: $('reviewHp').value,
