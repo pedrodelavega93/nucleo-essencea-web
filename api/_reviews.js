@@ -130,7 +130,7 @@ async function enviar(req, body) {
   if (body.sitio_web) return { ok: true };
 
   const nombre = limpiarTexto(body.nombre, 60);
-  const producto = limpiarTexto(body.producto, 80);
+  const producto = limpiarTexto(body.producto, 300); // puede traer varios productos separados por coma
   const comentario = String(body.comentario || '').trim().slice(0, 1000);
   const estrellas = parseInt(body.estrellas, 10);
 
