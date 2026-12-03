@@ -3649,3 +3649,18 @@ textarea.review-input{ resize:vertical; min-height:96px; }
 }
 .review-chip.on{ background:var(--gold); border-color:var(--gold); color:var(--black); font-weight:500; }
 .review-chip.on::before{ content:'✓ '; }
+
+/* ============================================================
+   CARRITO: COMPRA CON FACTURA
+   ============================================================ */
+.cart-invoice{
+  margin:10px 0 16px; padding:14px 14px 12px; border-radius:8px;
+  background:rgba(184,144,94,0.12); border:1px solid var(--gold);
+}
+.cart-invoice-title{ font-weight:600; color:var(--gold-2); font-size:0.95rem; margin-bottom:4px; }
+.cart-invoice-text{ margin:0 0 10px; color:var(--cream); font-size:0.8rem; line-height:1.5; opacity:0.9; }
+.cart-invoice-btn{
+  display:block; text-align:center; padding:11px 12px; border-radius:6px;
+  background:var(--gold); color:var(--black); font-weight:600; font-size:0.82rem; letter-spacing:0.03em; text-decoration:none;
+}
+.cart-invoice-btn:hover{ filter:brightness(1.06); }

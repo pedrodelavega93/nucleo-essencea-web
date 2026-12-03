@@ -1189,6 +1189,10 @@
 
     <div class="faq-list reveal">
       <details class="faq-item">
+        <summary>¿Emiten factura?</summary>
+        <p>Sí. Si necesitas factura, abre tu carrito y toca «Solicitar compra con factura»: nos llega tu pedido por WhatsApp, te pedimos tus datos fiscales y te enviamos una liga de pago segura para pagar con tarjeta. Tu factura se emite al confirmarse el pago.</p>
+      </details>
+      <details class="faq-item">
         <summary>¿Cómo funciona la renta mensual de difusores?</summary>
         <p>Eliges el paquete (Esencia, Aura o Sublime) y el aroma de tu preferencia. Instalamos el equipo, incluimos mantenimiento mensual, y el cargo se hace automáticamente cada mes a tu tarjeta registrada, sin contrato forzoso — el mínimo es de 30 días.</p>
       </details>
@@ -1382,6 +1386,11 @@
       <div class="cart-total-row">
         <span>Total</span>
         <span class="cart-total serif" id="cartTotal">$0 MXN</span>
+      </div>
+      <div class="cart-invoice" id="cartInvoice">
+        <div class="cart-invoice-title">🧾 ¿Requieres factura?</div>
+        <p class="cart-invoice-text">Las compras con factura se pagan con tarjeta mediante una liga de pago segura que te enviamos por WhatsApp. Envíanos tu pedido y tus datos fiscales.</p>
+        <a class="cart-invoice-btn" id="cartInvoiceBtn" href="https://wa.me/528116551406" target="_blank" rel="noopener">Solicitar compra con factura →</a>
       </div>
       <div class="cart-plan" id="cartPlan" style="display:none;">
         <div class="cart-plan-toggle">
@@ -1805,9 +1814,9 @@
   // Botón "Cotiza tu envío nacional": abre WhatsApp con un mensaje ya
   // escrito que incluye los productos del carrito y pide los datos de envío.
   (function () {
-    var btn = document.getElementById('cartNationalShip');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
+    // Lee los productos del carrito como renglones de texto (se usa en los
+    // mensajes de WhatsApp de envío nacional y de compra con factura).
+    window.nucleoCartLineas = function () {
       var lineas = [];
       document.querySelectorAll('#cartItems > *').forEach(function (el) {
         var partes = [];
@@ -1823,6 +1832,38 @@
         if (!partes.length) return;
         lineas.push('• ' + partes.join(' — ') + (cantidad ? ' — Cantidad: ' + cantidad : ''));
       });
+      return lineas;
+    };
+
+    // Botón "Solicitar compra con factura"
+    var btnFactura = document.getElementById('cartInvoiceBtn');
+    if (btnFactura) {
+      btnFactura.addEventListener('click', function () {
+        var lineas = window.nucleoCartLineas();
+        var total = (document.getElementById('cartTotal') || {}).textContent || '';
+        var msg = 'Hola! Quiero hacer una compra CON FACTURA.\n\n' +
+          (lineas.length ? 'Mi pedido:\n' + lineas.join('\n') + '\n' : '') +
+          (total ? 'Total productos: ' + total.trim() + '\n' : '') +
+          '\nDatos para la factura:\n' +
+          'RFC: \n' +
+          'Nombre o razón social: \n' +
+          'Régimen fiscal: \n' +
+          'Código postal fiscal: \n' +
+          'Uso de CFDI: \n' +
+          'Correo para recibir la factura: \n' +
+          '(Si la tienes a la mano, adjunta tu Constancia de Situación Fiscal)\n' +
+          '\nEntrega (escribe una opción): envío a domicilio en Monterrey / recoger en tienda / envío nacional\n' +
+          'Nombre de quien recibe: \n' +
+          'Celular: \n' +
+          'Dirección completa (calle, número, colonia, C.P., ciudad y estado): ';
+        btnFactura.href = 'https://wa.me/528116551406?text=' + encodeURIComponent(msg);
+      });
+    }
+
+    var btn = document.getElementById('cartNationalShip');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var lineas = window.nucleoCartLineas();
       var total = (document.getElementById('cartTotal') || {}).textContent || '';
       var msg = 'Hola! Quiero cotizar un envío nacional.\n\n' +
         (lineas.length ? 'Mi pedido:\n' + lineas.join('\n') + '\n' : '') +
