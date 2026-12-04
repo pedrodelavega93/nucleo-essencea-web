@@ -103,7 +103,7 @@ function correoCliente(nombre, codigo, origen) {
     <p style="font-size:15px;margin:0 0 6px;">${n ? '¡Hola, ' + n + '!' : '¡Hola!'}</p>
     <p style="font-size:14px;color:#a89a8c;margin:0 0 20px;line-height:1.5;">Este es tu código personal de <strong style="color:#d9bd8e;">10% de descuento</strong> para tu primera compra. Aplica en todos nuestros productos.</p>
     <div style="display:inline-block;border:1.5px dashed #b8905e;border-radius:8px;padding:12px 24px;font-size:22px;letter-spacing:3px;color:#d9bd8e;font-weight:bold;">${codigo}</div>
-    <p style="font-size:12px;color:#a89a8c;margin:20px 0 24px;line-height:1.5;">Escríbelo en “Agregar código promocional” al momento de pagar.<br>Válido una sola vez.</p>
+    <p style="font-size:12px;color:#a89a8c;margin:20px 0 24px;line-height:1.5;">Escríbelo en tu carrito, en «¿Tienes un código de descuento?», antes de pagar.<br>Válido una sola vez.</p>
     <a href="${origen}/#difusores" style="display:inline-block;background:#3a0e10;border:1px solid #b8905e;border-radius:40px;color:#efe6da;text-decoration:none;padding:13px 28px;font-size:12px;letter-spacing:3px;">IR A LA TIENDA</a>
   </div>
 </div>`;

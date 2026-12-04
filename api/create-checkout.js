@@ -33,12 +33,13 @@ const envios = require('./_envios');
 
 // Si el cliente trae un código de envío nacional válido, el pago de
 // Stripe muestra SOLO esa tarifa (monto cotizado). Si no, las normales.
-async function opcionesDeEnvio(body) {
-  if (body && body.envioCode) {
+async function opcionesDeEnvio(body, netoCentavos) {
+  // Desde $5,000 el envío nacional ya es gratis: no hace falta código.
+  if (body && body.envioCode && !(netoCentavos >= ENVIO_GRATIS_NACIONAL)) {
     const envio = await envios.buscar(body.envioCode);
     return { opciones: envios.opcionStripe(envio), envio };
   }
-  return { opciones: buildShippingOptions(), envio: null };
+  return { opciones: buildShippingOptions(netoCentavos), envio: null };
 }
 
 // Describe el aroma elegido. Los combos mandan varios aromas en un solo
@@ -106,34 +107,73 @@ const PRODUCTS = {
 
 // Opciones de envío / recolección para pagos únicos (Stripe no las
 // permite en modo suscripción). El cliente elige aquí su método de entrega.
-function buildShippingOptions() {
-  return [
-    {
-      shipping_rate_data: {
-        type: 'fixed_amount',
-        fixed_amount: { amount: 10000, currency: 'mxn' }, // $100 MXN
-        display_name: 'Envío a domicilio (Zona Metropolitana de Monterrey)',
-        delivery_estimate: {
-          minimum: { unit: 'business_day', value: 2 },
-          maximum: { unit: 'business_day', value: 5 },
-        },
+// ---------- ENVÍO GRATIS ----------
+// Se calcula con el total de productos YA CON DESCUENTO (en centavos):
+//   · Zona Metropolitana de Monterrey: gratis desde $3,000
+//   · Envío nacional (fuera de Monterrey): gratis desde $5,000
+// Abajo de $5,000 el envío nacional se sigue cotizando por WhatsApp.
+const ENVIO_GRATIS_MTY = 300000;      // $3,000 MXN
+const ENVIO_GRATIS_NACIONAL = 500000; // $5,000 MXN
+
+function tarifa(nombre, centavos, min, max) {
+  return {
+    shipping_rate_data: {
+      type: 'fixed_amount',
+      fixed_amount: { amount: centavos, currency: 'mxn' },
+      display_name: nombre,
+      delivery_estimate: {
+        minimum: { unit: 'business_day', value: min },
+        maximum: { unit: 'business_day', value: max },
       },
     },
-    {
-      shipping_rate_data: {
-        type: 'fixed_amount',
-        fixed_amount: { amount: 0, currency: 'mxn' },
-        display_name: 'Recoger en: Abi Corpus Hair Studio (José Peón y Contreras 2125-A, Contry Sol, Guadalupe)',
-        delivery_estimate: {
-          minimum: { unit: 'business_day', value: 2 },
-          maximum: { unit: 'business_day', value: 5 },
-        },
-      },
-    },
-    // El envío nacional (fuera de Monterrey) ya NO se cobra aquí: el costo
-    // varía según el código postal, así que se cotiza por WhatsApp desde el
-    // botón "Cotiza tu envío nacional" del carrito.
+  };
+}
+
+function buildShippingOptions(netoCentavos) {
+  const neto = netoCentavos || 0;
+  const opciones = [
+    neto >= ENVIO_GRATIS_MTY
+      ? tarifa('Envío a domicilio (Zona Metropolitana de Monterrey) — GRATIS por compra desde $3,000', 0, 2, 5)
+      : tarifa('Envío a domicilio (Zona Metropolitana de Monterrey)', 10000, 2, 5), // $100 MXN
+    tarifa('Recoger en: Abi Corpus Hair Studio (José Peón y Contreras 2125-A, Contry Sol, Guadalupe)', 0, 2, 5),
   ];
+  if (neto >= ENVIO_GRATIS_NACIONAL) {
+    opciones.push(tarifa('Envío nacional (fuera de Monterrey) — GRATIS por compra desde $5,000', 0, 3, 7));
+  }
+  return opciones;
+}
+
+// ---------- CÓDIGO DE DESCUENTO (se aplica desde el carrito) ----------
+// El código se valida aquí, antes de abrir Stripe, para saber el total ya
+// con descuento y decidir si el envío es gratis. Busca el código en Stripe
+// (Dashboard → Productos → Cupones → Códigos promocionales).
+async function buscarPromo(code) {
+  const c = String(code || '').trim();
+  if (!c) return null;
+  const lista = await stripe.promotionCodes.list({ code: c, active: true, limit: 1 });
+  const pc = lista.data && lista.data[0];
+  if (!pc) throw { status: 400, error: 'Ese código de descuento no existe o ya no está activo.' };
+  if (pc.expires_at && pc.expires_at * 1000 < Date.now()) throw { status: 400, error: 'Ese código de descuento ya venció.' };
+  if (pc.max_redemptions && pc.times_redeemed >= pc.max_redemptions) throw { status: 400, error: 'Ese código de descuento ya fue usado.' };
+  let coupon = pc.coupon || (pc.promotion && pc.promotion.coupon);
+  if (typeof coupon === 'string') coupon = await stripe.coupons.retrieve(coupon);
+  if (!coupon || coupon.valid === false) throw { status: 400, error: 'Ese código de descuento ya no es válido.' };
+  return {
+    id: pc.id,
+    code: pc.code,
+    percent_off: coupon.percent_off || 0,
+    amount_off: !coupon.currency || coupon.currency === 'mxn' ? coupon.amount_off || 0 : 0,
+    minimo: (pc.restrictions && pc.restrictions.minimum_amount) || 0,
+  };
+}
+
+function descuentoDe(promo, subtotalCentavos) {
+  if (!promo) return 0;
+  if (promo.minimo && subtotalCentavos < promo.minimo) {
+    throw { status: 400, error: 'Ese código pide una compra mínima de $' + (promo.minimo / 100).toLocaleString('es-MX') + ' MXN.' };
+  }
+  if (promo.percent_off) return Math.round(subtotalCentavos * promo.percent_off / 100);
+  return Math.min(promo.amount_off, subtotalCentavos);
 }
 
 module.exports = async (req, res) => {
@@ -190,6 +230,23 @@ module.exports = async (req, res) => {
         console.error('[reviews] Error al guardar:', err);
         res.status(500).json({ error: 'No se pudo enviar tu reseña. Intenta de nuevo.' });
       }
+    }
+    return;
+  }
+
+  // ---------- Carrito: validar un código de descuento ----------
+  if (req.body && req.body.action === 'promo_check') {
+    try {
+      if (buenFin.isActive(req, req.body)) {
+        res.status(400).json({ error: 'Durante el Buen Fin no se aceptan códigos de descuento: ya tienes los precios especiales.' });
+        return;
+      }
+      const promo = await buscarPromo(req.body.code);
+      if (!promo) { res.status(400).json({ error: 'Escribe tu código.' }); return; }
+      res.status(200).json({ code: promo.code, percent_off: promo.percent_off, amount_off: promo.amount_off, minimo: promo.minimo });
+    } catch (err) {
+      if (err && err.status) res.status(err.status).json({ error: err.error });
+      else { console.error('[promo] Error:', err); res.status(500).json({ error: 'No se pudo revisar el código. Intenta de nuevo.' }); }
     }
     return;
   }
@@ -371,6 +428,15 @@ module.exports = async (req, res) => {
         );
       }
 
+      // ---------- Descuento y total neto (para el envío gratis) ----------
+      const subtotalCentavos = lineItems.reduce((s, li) => s + li.price_data.unit_amount * li.quantity, 0);
+      const promo = body.promoCode ? await buscarPromo(body.promoCode) : null;
+      if (promo && esBuenFin) {
+        res.status(400).json({ error: 'Durante el Buen Fin no se aceptan códigos de descuento: ya tienes los precios especiales. Quita el código del carrito para continuar.' });
+        return;
+      }
+      const netoCentavos = subtotalCentavos - descuentoDe(promo, subtotalCentavos);
+
       // ---------- Pago "A Plazos" (solo si TODO el carrito es elegible) ----------
       // Validamos en el servidor, sin confiar en lo que mande el navegador —
       // así nadie puede forzar el precio a plazos sobre productos que no
@@ -421,7 +487,7 @@ module.exports = async (req, res) => {
       if (regalo) resumenPartes.unshift('REGALO: ' + regalo + ' perfumeros de 10 ml (aroma sorpresa)');
 
       // Envío: tarifas normales, o solo el envío nacional si trae código.
-      const envioCarrito = await opcionesDeEnvio(body);
+      const envioCarrito = await opcionesDeEnvio(body, netoCentavos);
 
       const sessionConfig = {
         mode: 'payment',
@@ -429,12 +495,20 @@ module.exports = async (req, res) => {
         shipping_address_collection: { allowed_countries: ['MX'] },
         phone_number_collection: { enabled: true },
         shipping_options: envioCarrito.opciones,
-        // Durante el Buen Fin no se aceptan códigos de descuento: solo
-        // aplican los precios Buen Fin.
-        allow_promotion_codes: !esBuenFin,
         success_url: origin + '/?pago=exitoso',
         cancel_url: origin + '/?pago=cancelado',
       };
+
+      // Código de descuento: si el cliente lo aplicó en el carrito, va aquí.
+      // Si no, solo se permite escribirlo en Stripe cuando el envío NO es
+      // gratis (si no, un código puesto al final bajaría el total debajo de
+      // los $3,000 / $5,000 con el envío gratis ya otorgado). Durante el Buen
+      // Fin no se aceptan códigos.
+      if (promo) {
+        sessionConfig.discounts = [{ promotion_code: promo.id }];
+      } else {
+        sessionConfig.allow_promotion_codes = !esBuenFin && netoCentavos < ENVIO_GRATIS_MTY;
+      }
 
       // Activa Meses Sin Intereses de Stripe únicamente en esta sesión — el
       // precio ya viene ajustado arriba para que a NÚCLEO le quede el mismo
@@ -491,6 +565,7 @@ module.exports = async (req, res) => {
         plan_pago: esPlazos ? ('plazos_' + mesesPlazos + 'm') : 'contado',
         precio_buen_fin: esBuenFin ? 'si' : 'no',
         regalo_perfumeros: String(regalo),
+        codigo_descuento: promo ? promo.code : '',
         envio_nacional: envioCarrito.envio ? envioCarrito.envio.code + ' — $' + envioCarrito.envio.monto + ' MXN' : '',
       };
 
@@ -567,8 +642,13 @@ module.exports = async (req, res) => {
     // ofrece como campo desplegable (custom_field) más abajo.
     let envioUnico = null;
     if (product.mode === 'payment') {
-      envioUnico = await opcionesDeEnvio(body);
+      const unitario = lineItem.price_data
+        ? lineItem.price_data.unit_amount
+        : (await stripe.prices.retrieve(product.price)).unit_amount;
+      envioUnico = await opcionesDeEnvio(body, unitario);
       sessionConfig.shipping_options = envioUnico.opciones;
+      // Con envío gratis ya no se permite un código al final (ver carrito).
+      if (unitario >= ENVIO_GRATIS_MTY) sessionConfig.allow_promotion_codes = false;
     }
 
     // Construimos los custom_fields de forma incremental para no

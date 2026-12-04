@@ -336,7 +336,7 @@ function plantillaInterna({
   const entregaTexto = recoleccion
     ? 'Cliente eligió RECOLECCIÓN EN TIENDA — no requiere dirección'
     : envioNacional
-      ? `ENVÍO NACIONAL (cotización ${envioNacional})`
+      ? (/^GRATIS/.test(envioNacional) ? `ENVÍO NACIONAL ${envioNacional}` : `ENVÍO NACIONAL (cotización ${envioNacional})`)
       : 'Envío a domicilio';
 
   // Cada fila: [etiqueta, valor de texto, (opcional) HTML del valor].
@@ -571,11 +571,17 @@ module.exports = async (req, res) => {
       session.metadata && session.metadata.tipo_pedido === 'suscripcion_aromas';
 
     const recoleccion = esRecoleccion(session);
-    const envioNacional = (session.metadata && session.metadata.envio_nacional) || '';
-    if (envioNacional) {
+    const codigoEnvio = (session.metadata && session.metadata.envio_nacional) || '';
+    const tarifaElegida =
+      session.shipping_cost && session.shipping_cost.shipping_rate && typeof session.shipping_cost.shipping_rate === 'object'
+        ? session.shipping_cost.shipping_rate.display_name || ''
+        : '';
+    // Envío nacional: con código de cotización, o gratis por compra desde $5,000.
+    const envioNacional = codigoEnvio || (/nacional/i.test(tarifaElegida) ? 'GRATIS por compra desde $5,000' : '');
+    if (codigoEnvio) {
       // El código ya se pagó: se marca como usado para que no se reutilice.
       try {
-        await require('./_envios').marcarPagado(envioNacional.split(' ')[0]);
+        await require('./_envios').marcarPagado(codigoEnvio.split(' ')[0]);
       } catch (e) {
         console.error('[envios] No se pudo marcar el código como pagado:', e);
       }
