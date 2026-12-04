@@ -1607,6 +1607,10 @@ if (difusoresScrollBottom) {
       totalEl.textContent = money(totalContado);
     }
 
+    // Barra de envío gratis (se calcula en index.html con el descuento).
+    window.nucleoCartContado = totalContado;
+    if (window.nucleoActualizarEnvioGratis) window.nucleoActualizarEnvioGratis(totalContado);
+
     itemsEl.querySelectorAll('.cart-item[data-index]').forEach((row) => {
       const i = parseInt(row.dataset.index, 10);
       row.querySelector('[data-ci-dec]').addEventListener('click', () => changeQty(i, -1));
@@ -1683,6 +1687,8 @@ if (difusoresScrollBottom) {
           buenfinPreview: BUEN_FIN.preview,
           // Código de envío nacional cotizado (si el cliente lo aplicó).
           envioCode: window.nucleoEnvioCode ? window.nucleoEnvioCode() : '',
+          // Código de descuento aplicado en el carrito (si hay).
+          promoCode: window.nucleoPromoCode ? window.nucleoPromoCode() : '',
         }),
       });
       const data = await resp.json();
@@ -1692,6 +1698,9 @@ if (difusoresScrollBottom) {
       }
       if (/código de envío/i.test(data.error || '') && window.nucleoEnvioCodeInvalido) {
         window.nucleoEnvioCodeInvalido();
+      }
+      if (/código de descuento|Buen Fin no se aceptan/i.test(data.error || '') && window.nucleoPromoCodeInvalido) {
+        window.nucleoPromoCodeInvalido(data.error);
       }
       throw new Error(data.error || 'Sin URL de pago');
     } catch (err) {

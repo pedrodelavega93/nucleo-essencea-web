@@ -30,6 +30,7 @@
 <div class="announce-bar" id="announceBar" role="region" aria-label="Anuncios">
   <div class="announce-track" aria-live="off">
     <button type="button" class="announce-msg is-active" data-open-welcome>10% en tu primera compra · <strong>Obtén tu código</strong></button>
+    <a class="announce-msg" href="#faq">🚚 Envío GRATIS en Monterrey desde $3,000 · A todo México desde $5,000</a>
     <a class="announce-msg" href="#suscripcion">Renta de difusores profesionales para tu negocio</a>
     <a class="announce-msg" href="#suscripcion-aromas">Suscripción mensual de aromas</a>
     <a class="announce-msg" href="#eventos">Aromatización para bodas y eventos</a>
@@ -1209,6 +1210,10 @@
         <p>El envío a domicilio dentro de la Zona Metropolitana de Monterrey tarda de 2 a 5 días hábiles. También puedes elegir recoger tu pedido sin costo en Abi Corpus Hair Studio (José Peón y Contreras 2125-A, Contry Sol, Guadalupe), con el mismo tiempo estimado de preparación. ¿Estás en otra parte de la República? Hacemos envíos nacionales: el costo depende de tu código postal, así que cotízalo con nosotros por WhatsApp desde el botón del carrito.</p>
       </details>
       <details class="faq-item">
+        <summary>¿Tienen envío gratis?</summary>
+        <p>Sí. El envío a domicilio dentro de la Zona Metropolitana de Monterrey es gratis en compras desde $3,000 MXN, y el envío nacional (fuera de Monterrey) es gratis en compras desde $5,000 MXN. El monto se cuenta ya con tu código de descuento aplicado. En el carrito verás cuánto te falta para obtenerlo.</p>
+      </details>
+      <details class="faq-item">
         <summary>¿Los perfumes son originales?</summary>
         <p>No. Nuestras fragancias son versiones inspiradas, elaboradas con esencia artesanal propia de NÚCLEO essences. No están afiliadas, patrocinadas ni avaladas por las marcas mencionadas — los nombres se usan solo como referencia olfativa para ayudarte a elegir.</p>
       </details>
@@ -1387,6 +1392,11 @@
         <span>Total</span>
         <span class="cart-total serif" id="cartTotal">$0 MXN</span>
       </div>
+      <div class="cart-freeship" id="cartFreeShip">
+        <p class="cart-freeship-msg" id="cartFreeShipMsg"></p>
+        <div class="cart-freeship-bar"><span id="cartFreeShipBar"></span></div>
+        <p class="cart-freeship-sub" id="cartFreeShipSub"></p>
+      </div>
       <div class="cart-invoice" id="cartInvoice">
         <div class="cart-invoice-title">🧾 ¿Requieres factura?</div>
         <p class="cart-invoice-text">Las compras con factura se pagan con tarjeta mediante una liga de pago segura que te enviamos por WhatsApp. Envíanos tu pedido y tus datos fiscales.</p>
@@ -1430,7 +1440,18 @@
         </div>
         <p class="envio-code-err" id="envioCodeErr"></p>
       </div>
-      <p class="cart-discount-note">🎁 Recuerda aplicar tu código de descuento de bienvenida en el siguiente paso de pago.</p>
+      <div class="envio-code promo-code" id="promoCodeBox">
+        <label for="promoCodeInput">🎁 ¿Tienes un código de descuento? Aplícalo aquí</label>
+        <div class="envio-code-row">
+          <input type="text" id="promoCodeInput" placeholder="Ej. BIENVENIDO-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button type="button" id="promoCodeBtn">Aplicar</button>
+        </div>
+        <div class="envio-code-ok" id="promoCodeOk" hidden>
+          <span>✓ Código <strong id="promoCodeLabel"></strong> — <strong id="promoCodeDesc"></strong> de descuento.</span>
+          <button type="button" id="promoCodeQuitar">Quitar</button>
+        </div>
+        <p class="envio-code-err" id="promoCodeErr"></p>
+      </div>
       <div class="cart-email-capture" id="cartEmailCapture">
         <label for="cartEmailInput" class="cart-email-label">¿Te recordamos tu carrito si no completas la compra? (opcional)</label>
         <input type="email" id="cartEmailInput" class="cart-email-input" placeholder="tu@correo.com" autocomplete="email">
@@ -1791,7 +1812,7 @@
           <a href="#home-sprays" data-welcome-nav>Home sprays</a>
           <a href="#suscripcion" data-welcome-nav>Renta</a>
         </div>
-        <p class="welcome-popup-hint">Escríbelo en “Agregar código promocional” al pagar con Stripe.</p>
+        <p class="welcome-popup-hint">Escríbelo en tu carrito, en «¿Tienes un código de descuento?», antes de pagar.</p>
       </div>
     </div>
   </div>
@@ -1936,6 +1957,114 @@
     });
     // Si en el pago dicen que el código ya no sirve, se quita solo.
     window.nucleoEnvioCodeInvalido = function () { document.getElementById('envioCodeQuitar').click(); };
+    pintar();
+  })();
+</script>
+<script>
+  // ============================================================
+  // CÓDIGO DE DESCUENTO (en el carrito) + ENVÍO GRATIS
+  //   · Monterrey: gratis desde $3,000 · Nacional: gratis desde $5,000
+  //   · Se cuenta con el total de productos YA con descuento.
+  // script.js llama a window.nucleoActualizarEnvioGratis(total) cada vez
+  // que cambia el carrito y manda window.nucleoPromoCode() al pagar.
+  // ============================================================
+  (function () {
+    var GRATIS_MTY = 3000, GRATIS_NAC = 5000;
+    var KEY = 'nucleo_promo_code';
+    var promo = null;
+    try { promo = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+    var ultimoTotal = window.nucleoCartContado || 0; // el carrito ya se dibujó antes
+
+    var $ = function (id) { return document.getElementById(id); };
+    var money = function (n) { return '$' + Math.round(n).toLocaleString('es-MX') + ' MXN'; };
+
+    function descuento(total) {
+      if (!promo) return 0;
+      if (promo.percent_off) return Math.round(total * promo.percent_off) / 100;
+      return Math.min((promo.amount_off || 0) / 100, total);
+    }
+
+    window.nucleoPromoCode = function () { return promo ? promo.code : ''; };
+
+    window.nucleoActualizarEnvioGratis = function (totalContado) {
+      ultimoTotal = Number(totalContado) || 0;
+      var box = $('cartFreeShip');
+      if (!box) return;
+      var desc = descuento(ultimoTotal);
+      var neto = ultimoTotal - desc;
+      var msg, sub = '', pct;
+      if (neto >= GRATIS_NAC) {
+        msg = '✓ ¡Tu envío es GRATIS en Monterrey y a todo México!';
+        sub = 'Elige tu opción de envío gratis al pagar.';
+        pct = 100;
+      } else if (neto >= GRATIS_MTY) {
+        msg = '✓ ¡Tu envío en Monterrey es GRATIS!';
+        sub = 'Fuera de Monterrey: te faltan ' + money(GRATIS_NAC - neto) + ' para envío nacional gratis.';
+        pct = 100;
+      } else {
+        msg = '🚚 Te faltan <strong>' + money(GRATIS_MTY - neto) + '</strong> para tu envío GRATIS en Monterrey';
+        sub = 'Envío nacional gratis desde $5,000.';
+        pct = Math.max(4, Math.round(neto / GRATIS_MTY * 100));
+      }
+      if (desc > 0) sub = 'Con tu descuento: ' + money(neto) + ' en productos. ' + sub;
+      $('cartFreeShipMsg').innerHTML = msg;
+      $('cartFreeShipSub').textContent = sub;
+      $('cartFreeShipBar').style.width = pct + '%';
+      box.classList.toggle('done', neto >= GRATIS_MTY);
+
+      // Desde $5,000 ya no hace falta cotizar el envío nacional.
+      var nac = $('cartNationalShip'), codeBox = $('envioCodeBox');
+      if (nac) nac.style.display = neto >= GRATIS_NAC ? 'none' : 'block';
+      if (codeBox) codeBox.style.display = neto >= GRATIS_NAC ? 'none' : '';
+    };
+
+    // ---- caja del código de descuento ----
+    var input = $('promoCodeInput'), btn = $('promoCodeBtn'), ok = $('promoCodeOk'), err = $('promoCodeErr');
+    if (!input) return;
+    var row = input.parentNode;
+    function pintar() {
+      if (promo) {
+        $('promoCodeLabel').textContent = promo.code;
+        $('promoCodeDesc').textContent = promo.percent_off ? promo.percent_off + '%' : money((promo.amount_off || 0) / 100);
+        ok.hidden = false; row.style.display = 'none';
+      } else {
+        ok.hidden = true; row.style.display = '';
+      }
+      window.nucleoActualizarEnvioGratis(ultimoTotal);
+    }
+    function aplicar() {
+      var code = input.value.trim();
+      err.textContent = '';
+      if (!code) { err.textContent = 'Escribe tu código.'; return; }
+      btn.disabled = true; btn.textContent = '…';
+      fetch('/api/create-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'promo_check', code: code }),
+      })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Código no válido.'); return d; }); })
+        .then(function (d) {
+          promo = { code: d.code, percent_off: d.percent_off, amount_off: d.amount_off };
+          try { sessionStorage.setItem(KEY, JSON.stringify(promo)); } catch (e) {}
+          input.value = '';
+          pintar();
+        })
+        .catch(function (e) { err.textContent = e.message; })
+        .finally(function () { btn.disabled = false; btn.textContent = 'Aplicar'; });
+    }
+    btn.addEventListener('click', aplicar);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); aplicar(); } });
+    $('promoCodeQuitar').addEventListener('click', function () {
+      promo = null;
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      pintar();
+    });
+    window.nucleoPromoCodeInvalido = function (mensaje) {
+      promo = null;
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      pintar();
+      err.textContent = mensaje || '';
+    };
     pintar();
   })();
 </script>
