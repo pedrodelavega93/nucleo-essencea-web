@@ -27,6 +27,8 @@ const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const reviews = require('./_reviews');
 // Códigos de envío nacional cotizado. Ver api/_envios.js.
 const envios = require('./_envios');
+// Aviso de guía de rastreo a clientes. Ver api/_guias.js.
+const guias = require('./_guias');
 
 const ESTADOS_VIGENTES = ['active', 'trialing', 'past_due', 'unpaid'];
 
@@ -393,6 +395,13 @@ module.exports = async (req, res) => {
         break;
       case 'envioDelete':
         resultado = await envios.borrar(body);
+        break;
+      // ---- Guías de rastreo ----
+      case 'guiaSend':
+        resultado = await guias.enviar(body);
+        break;
+      case 'guiaList':
+        resultado = await guias.listar();
         break;
       default:
         return res.status(400).json({ error: 'Acción no reconocida.' });
