@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>NÚCLEO essences — Enviar guía</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{ background:var(--black); }
+  .gu-wrap{ max-width:720px; margin:0 auto; padding:28px 16px 80px; }
+  .gu-top{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px; flex-wrap:wrap; }
+  .gu-top .wordmark{ font-family:'Playfair Display', serif; font-size:1.4rem; font-weight:700; letter-spacing:0.08em; }
+  .gu-top .wordmark em{ display:block; font-style:italic; font-weight:400; font-size:0.62rem; letter-spacing:0.3em; color:var(--gold); }
+  .gu-btn{ background:var(--gold); color:var(--black); border:none; border-radius:6px; padding:12px 16px; font-family:'Jost',sans-serif; font-size:0.84rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; text-align:center; }
+  .gu-btn.ghost{ background:transparent; color:var(--gold-2); border:1px solid var(--line); }
+  .gu-btn.wa{ background:#25d366; color:#08210f; }
+  .gu-btn:disabled{ opacity:0.5; cursor:default; }
+  .gu-card{ background:var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:20px; margin-bottom:18px; }
+  .gu-card h2{ font-family:'Playfair Display', serif; font-size:1.25rem; margin:0 0 6px; color:var(--gold-2); }
+  .gu-card p.sub{ color:var(--muted); font-size:0.84rem; margin:0 0 10px; }
+  .gu-label{ display:block; font-size:0.74rem; color:var(--muted); margin:14px 0 6px; letter-spacing:0.04em; }
+  .gu-input{ width:100%; padding:12px 14px; background:var(--black); border:1px solid var(--line); border-radius:6px; color:var(--cream); font-family:'Jost',sans-serif; font-size:16px; }
+  .gu-input:focus{ outline:none; border-color:var(--gold); }
+  .gu-grid{ display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  @media (max-width:560px){ .gu-grid{ grid-template-columns:1fr; } }
+  .gu-preview{ white-space:pre-wrap; background:var(--black); border:1px dashed var(--line); border-radius:6px; padding:14px; font-size:0.86rem; line-height:1.55; color:var(--cream); margin-top:8px; }
+  .gu-msg{ font-size:0.84rem; min-height:18px; margin:12px 0; }
+  .gu-msg.err{ color:#e08a8a; }
+  .gu-msg.ok{ color:#8fce9b; }
+  .gu-actions{ display:grid; gap:10px; }
+  .gu-item{ padding:12px 0; border-top:1px solid var(--line); }
+  .gu-item:first-child{ border-top:none; }
+  .gu-item .t{ font-weight:600; }
+  .gu-item .i{ color:var(--muted); font-size:0.78rem; margin-top:2px; }
+  #gate{ max-width:360px; margin:14vh auto; text-align:center; padding:0 16px; }
+  #gate h1{ font-family:'Playfair Display', serif; font-size:1.6rem; margin:0 0 8px; }
+  #gate p{ color:var(--muted); font-size:0.9rem; margin:0 0 24px; }
+  #gate input{ margin-bottom:12px; }
+  #gate button{ width:100%; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <h1 class="serif">Enviar guía</h1>
+  <p>Acceso privado — NÚCLEO essences</p>
+  <input type="password" class="gu-input" id="gatePassword" placeholder="Contraseña del panel">
+  <button class="gu-btn" id="gateBtn">Entrar</button>
+  <div class="gu-msg err" id="gateErr"></div>
+</div>
+
+<div class="gu-wrap" id="panel" style="display:none;">
+  <div class="gu-top">
+    <div class="wordmark">NÚCLEO<em>essences</em></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="gu-btn ghost" href="/cotizaciones">Envíos nacionales</a>
+      <a class="gu-btn ghost" href="/admin">← Panel</a>
+    </div>
+  </div>
+
+  <div class="gu-card">
+    <h2>📦 Avisar guía de rastreo</h2>
+    <p class="sub">Llena los datos del envío. Al tocar enviar, al cliente le llega un correo con su guía (a ti te llega copia) y se abre WhatsApp con el mensaje listo para su número: solo tocas enviar.</p>
+
+    <div class="gu-grid">
+      <div>
+        <label class="gu-label" for="nombre">Nombre del cliente</label>
+        <input class="gu-input" id="nombre" type="text" maxlength="60" placeholder="Ej. Laura Pérez">
+      </div>
+      <div>
+        <label class="gu-label" for="telefono">WhatsApp del cliente (10 dígitos)</label>
+        <input class="gu-input" id="telefono" type="tel" inputmode="numeric" maxlength="16" placeholder="Ej. 3312345678">
+      </div>
+    </div>
+
+    <label class="gu-label" for="correo">Correo del cliente (opcional, para enviarle también el correo)</label>
+    <input class="gu-input" id="correo" type="email" maxlength="120" placeholder="Ej. laura@correo.com">
+
+    <div class="gu-grid">
+      <div>
+        <label class="gu-label" for="paqueteria">Paquetería</label>
+        <select class="gu-input" id="paqueteria">
+          <option>Estafeta</option>
+          <option>FedEx</option>
+          <option>DHL</option>
+          <option>Paquetexpress</option>
+          <option>Redpack</option>
+          <option>J&amp;T Express</option>
+          <option>99 Minutos</option>
+          <option>Otra</option>
+        </select>
+      </div>
+      <div>
+        <label class="gu-label" for="guia">Número de guía</label>
+        <input class="gu-input" id="guia" type="text" maxlength="60" placeholder="Ej. 123456789012" autocapitalize="characters" spellcheck="false">
+      </div>
+    </div>
+    <div id="otraWrap" style="display:none;">
+      <label class="gu-label" for="otra">Nombre de la paquetería</label>
+      <input class="gu-input" id="otra" type="text" maxlength="40">
+    </div>
+
+    <label class="gu-label" for="liga">Liga de rastreo (opcional — cópiala del comprobante o de la página de la paquetería)</label>
+    <input class="gu-input" id="liga" type="url" maxlength="400" placeholder="https://...">
+
+    <label class="gu-label" for="tiempo">Entrega estimada</label>
+    <input class="gu-input" id="tiempo" type="text" maxlength="60" value="3 a 7 días hábiles">
+
+    <label class="gu-label">Vista previa del mensaje de WhatsApp</label>
+    <div class="gu-preview" id="preview"></div>
+
+    <div class="gu-msg" id="msg"></div>
+    <div class="gu-actions">
+      <button class="gu-btn wa" id="btnEnviar">Enviar al cliente (correo + WhatsApp)</button>
+      <button class="gu-btn ghost" id="btnCopiar" type="button">Solo copiar mensaje</button>
+    </div>
+  </div>
+
+  <div class="gu-card">
+    <h2>Guías enviadas</h2>
+    <div id="lista"><p class="sub">Cargando…</p></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'nucleo_admin_pw'; // misma sesión que el Panel
+  let password = sessionStorage.getItem(STORAGE_KEY) || '';
+  const $ = (id) => document.getElementById(id);
+
+  async function api(action, body) {
+    const resp = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ password, action }, body || {})),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Error de conexión.');
+    return data;
+  }
+
+  function datos() {
+    const paq = $('paqueteria').value === 'Otra' ? $('otra').value.trim() : $('paqueteria').value;
+    return {
+      nombre: $('nombre').value.trim(),
+      telefono: $('telefono').value.trim(),
+      correo: $('correo').value.trim(),
+      paqueteria: paq,
+      guia: $('guia').value.trim(),
+      liga: $('liga').value.trim(),
+      tiempo: $('tiempo').value.trim(),
+    };
+  }
+
+  function mensaje(d) {
+    const l = [];
+    l.push('¡Hola' + (d.nombre ? ', ' + d.nombre.split(' ')[0] : '') + '! 📦');
+    l.push('');
+    l.push('Tu pedido de NÚCLEO essences ya va en camino.');
+    l.push('');
+    l.push('🚚 Paquetería: ' + (d.paqueteria || '—'));
+    l.push('🔢 Número de guía: ' + (d.guia || '—'));
+    if (d.liga) l.push('🔗 Rastréalo aquí: ' + d.liga);
+    l.push('');
+    if (d.tiempo) l.push('Tiempo estimado de entrega: ' + d.tiempo + '.');
+    l.push('');
+    l.push('Te recomendamos que haya alguien en el domicilio para recibirlo. Si tienes cualquier duda con tu envío, escríbenos por aquí.');
+    l.push('');
+    l.push('¡Gracias por tu compra! ✨');
+    l.push('NÚCLEO essences');
+    return l.join('\n');
+  }
+
+  function telefonoWa(t) {
+    let d = String(t || '').replace(/\D/g, '');
+    if (d.length === 10) d = '52' + d;
+    return d.length >= 12 ? d : '';
+  }
+
+  function actualizar() {
+    $('otraWrap').style.display = $('paqueteria').value === 'Otra' ? 'block' : 'none';
+    $('preview').textContent = mensaje(datos());
+  }
+  ['nombre', 'telefono', 'correo', 'paqueteria', 'guia', 'liga', 'tiempo', 'otra'].forEach((id) => {
+    $(id).addEventListener('input', actualizar);
+    $(id).addEventListener('change', actualizar);
+  });
+
+  function setMsg(t, ok) { $('msg').textContent = t; $('msg').className = 'gu-msg ' + (ok ? 'ok' : 'err'); }
+
+  $('btnEnviar').addEventListener('click', async () => {
+    const d = datos();
+    if (!d.paqueteria) return setMsg('Escribe el nombre de la paquetería.');
+    if (d.guia.length < 4) return setMsg('Escribe el número de guía.');
+    const wa = telefonoWa(d.telefono);
+    if (d.telefono && !wa) return setMsg('Revisa el WhatsApp: deben ser 10 dígitos.');
+    if (!wa && !d.correo) return setMsg('Escribe el WhatsApp o el correo del cliente.');
+
+    // Se abre la ventana de WhatsApp en el mismo toque (si no, el
+    // navegador del celular la bloquea) y se llena cuando responde el servidor.
+    const ventana = wa ? window.open('', '_blank') : null;
+    const btn = $('btnEnviar');
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    setMsg('', true);
+    try {
+      const r = await api('guiaSend', d);
+      const partes = [];
+      if (r.guia.correoEnviado) partes.push('✓ Correo enviado a ' + d.correo);
+      if (wa) {
+        const url = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(mensaje(d));
+        if (ventana) ventana.location.href = url; else window.location.href = url;
+        partes.push('✓ WhatsApp abierto: toca enviar en el chat');
+      }
+      setMsg(partes.join(' · '), true);
+      ['guia', 'liga'].forEach((id) => { $(id).value = ''; });
+      cargar();
+    } catch (err) {
+      if (ventana) ventana.close();
+      setMsg(err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Enviar al cliente (correo + WhatsApp)';
+      actualizar();
+    }
+  });
+
+  $('btnCopiar').addEventListener('click', async () => {
+    const t = mensaje(datos());
+    try { await navigator.clipboard.writeText(t); $('btnCopiar').textContent = '✓ Copiado'; }
+    catch (e) { prompt('Copia este mensaje:', t); }
+    setTimeout(() => { $('btnCopiar').textContent = 'Solo copiar mensaje'; }, 2000);
+  });
+
+  function pintarLista(guias) {
+    const cont = $('lista');
+    cont.innerHTML = '';
+    if (!guias.length) { cont.innerHTML = '<p class="sub">Aún no has enviado guías desde aquí.</p>'; return; }
+    guias.forEach((g) => {
+      const fila = document.createElement('div'); fila.className = 'gu-item';
+      const t = document.createElement('div'); t.className = 't';
+      t.textContent = (g.nombre || 'Cliente') + ' — ' + g.paqueteria + ' ' + g.guia;
+      const i = document.createElement('div'); i.className = 'i';
+      let f = '';
+      try { f = new Date(g.enviado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) {}
+      i.textContent = [f, g.telefono ? 'WhatsApp ' + g.telefono : '', g.correoEnviado ? 'correo ✓' : ''].filter(Boolean).join(' · ');
+      fila.append(t, i);
+      cont.appendChild(fila);
+    });
+  }
+  async function cargar() {
+    try { pintarLista((await api('guiaList')).guias || []); } catch (e) { $('lista').innerHTML = ''; }
+  }
+
+  async function entrar() {
+    const pw = $('gatePassword').value.trim();
+    if (!pw) return;
+    $('gateErr').textContent = '';
+    password = pw;
+    try {
+      const data = await api('guiaList');
+      sessionStorage.setItem(STORAGE_KEY, pw);
+      $('gate').style.display = 'none';
+      $('panel').style.display = 'block';
+      pintarLista(data.guias || []);
+      actualizar();
+    } catch (err) {
+      $('gateErr').textContent = /contraseña/i.test(err.message) ? 'Contraseña incorrecta.' : err.message;
+    }
+  }
+  $('gateBtn').addEventListener('click', entrar);
+  $('gatePassword').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
+  if (password) { $('gatePassword').value = password; entrar(); }
+})();
+</script>
+</body>
+</html>
