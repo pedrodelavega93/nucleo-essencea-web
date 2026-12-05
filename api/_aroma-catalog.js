@@ -563,6 +563,13 @@ const CATALOGO_AROMAS = {
   'YUM BOUJEE MARSHMALLOW': { marca: 'KAYALI FRAGRANCE', genero: 'Unisex' },
   'YUM PISTACHO GELATO': { marca: 'KAYALI FRAGRANCE', genero: 'Unisex' },
   'Z ZEGNA': { marca: 'ERMENEGILDO ZEGNA', genero: 'Hombre' },
+  // Agregados dic 2026
+  'I WILL': { marca: 'GIORGIO ARMANI', genero: 'Hombre' },
+  'BOUJEE KITTY CARAMEL MILK 22': { marca: 'KAYALI FRAGRANCE', genero: 'Mujer' },
+  'CLOUD AURORA': { marca: 'ARIANA GRANDE', genero: 'Mujer' },
+  'BLACK OPIUM PINK GLAZE': { marca: 'YVES SAINT LAURENT', genero: 'Mujer' },
+  'SAUVAGE EXTRAIT': { marca: 'DIOR', genero: 'Hombre' },
+  'SUGAR BLAST': { marca: 'INITIO PARFUMS PRIVES', genero: 'Unisex' },
 };
 
 // Perfumes agregados: J'adoube / Blockade (Mind Games), Loewe 001 Man/Woman,
