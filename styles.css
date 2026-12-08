@@ -436,8 +436,8 @@ section{ position:relative; }
 }
 
 @keyframes trust-scroll{
-  from{ transform:translateX(0); }
-  to{   transform:translateX(-50%); }
+  from{ transform:translate3d(0,0,0); }
+  to{   transform:translate3d(-50%,0,0); }
 }
 
 .trust-track-reverse{
@@ -3677,3 +3677,38 @@ textarea.review-input{ resize:vertical; min-height:96px; }
 .cart-freeship.done{ border-color:rgba(143,206,155,0.5); }
 .cart-freeship.done .cart-freeship-msg{ color:#a9dcb2; font-weight:500; }
 .cart-freeship.done .cart-freeship-bar span{ background:#8fce9b; }
+
+
+/* ============================================================
+   CINTA DE NEGOCIOS — arreglo para iPhone (Safari)
+   Safari dejaba de pintar partes de la cinta (logos cortados o que
+   desaparecían) al combinar la máscara de degradado con la animación.
+   Se quita la máscara y el desvanecido de las orillas se hace con dos
+   capas encima; la cinta se mueve en su propia capa de la GPU.
+   ============================================================ */
+.trust-marquee{
+  position:relative;
+  -webkit-mask-image:none;
+  mask-image:none;
+}
+.trust-marquee::before,
+.trust-marquee::after{
+  content:'';
+  position:absolute;
+  top:0; bottom:0;
+  width:8%;
+  z-index:2;
+  pointer-events:none;
+}
+.trust-marquee::before{ left:0;  background:linear-gradient(90deg, var(--black), rgba(10,9,8,0)); }
+.trust-marquee::after{  right:0; background:linear-gradient(270deg, var(--black), rgba(10,9,8,0)); }
+.trust-track{
+  will-change:transform;
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+  transform:translate3d(0,0,0);
+}
+.trust-logo img{
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+}
