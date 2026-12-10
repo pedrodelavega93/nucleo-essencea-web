@@ -3712,3 +3712,29 @@ textarea.review-input{ resize:vertical; min-height:96px; }
   -webkit-backface-visibility:hidden;
   backface-visibility:hidden;
 }
+
+/* ============================================================
+   CATÁLOGO: "DE TU PERFUME FAVORITO"
+   ============================================================ */
+.catalog-source-tabs{
+  display:flex; gap:6px; padding:4px; margin:16px 24px 0;
+  background:var(--black); border:1px solid var(--line); border-radius:999px;
+}
+.catalog-source-tab{
+  flex:1; padding:10px 12px; border:none; border-radius:999px; background:transparent;
+  color:var(--muted); font-family:'Jost',sans-serif; font-size:0.8rem; letter-spacing:0.04em; cursor:pointer;
+  transition:background 0.2s ease, color 0.2s ease;
+}
+.catalog-source-tab.selected{ background:var(--gold); color:var(--black); font-weight:600; }
+.catalog-source-tab[data-source="perfumes"]:not(.selected){ color:var(--gold-2); }
+.catalog-perfume-plus{
+  margin:12px 24px 0; padding:12px 14px; border-radius:8px;
+  background:linear-gradient(135deg, rgba(184,144,94,0.20), rgba(184,144,94,0.06));
+  border:1px solid var(--gold); color:var(--cream); font-size:0.82rem; line-height:1.55;
+}
+.catalog-perfume-plus strong{ color:var(--gold-2); }
+.perfume-plus-badge{
+  display:inline-block; margin:4px 0 12px; padding:7px 12px; border-radius:999px;
+  border:1px solid var(--gold); background:rgba(184,144,94,0.10);
+  color:var(--gold-2); font-size:0.76rem; letter-spacing:0.02em; line-height:1.4;
+}

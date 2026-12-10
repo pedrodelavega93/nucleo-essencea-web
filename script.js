@@ -506,6 +506,63 @@ const MAS_PEDIDOS_AMBIENTALES = [
 
 let currentCatalogData = [];
 let currentCatalogType = 'perfumes';
+
+/* ---------- "De tu perfume favorito" ----------
+   En los catálogos de aroma ambiental (aceite, home spray, suscripción de
+   aromas, aroma de regalo de difusores, renta) el cliente puede cambiar a la
+   pestaña de perfumes: cualquier perfume del catálogo se prepara como aceite
+   o spray, al mismo precio. El aroma elegido se guarda como
+   "Nombre (perfume)" para que en el pedido se sepa que es de perfume. */
+const catalogSourceTabs = document.getElementById('catalogSourceTabs');
+const catalogPerfumePlus = document.getElementById('catalogPerfumePlus');
+const catalogDisclaimerEl = document.querySelector('#catalogModal .catalog-disclaimer');
+const SUFIJO_PERFUME = ' (perfume)';
+let aromaBaseType = '';      // tipo ambiental original ('ambientales' o 'aromas-sub'); '' si no hay pestañas
+let aromaSource = 'ambientales';
+
+function valorAroma(name) {
+  return aromaBaseType && aromaSource === 'perfumes' ? name + SUFIJO_PERFUME : name;
+}
+
+function setAromaSource(src) {
+  if (!aromaBaseType) return;
+  aromaSource = src;
+  const esPerfume = src === 'perfumes';
+  currentCatalogType = esPerfume ? 'perfumes' : aromaBaseType;
+  currentCatalogData = esPerfume ? (window.PERFUMES_DATA || []) : (window.AMBIENTALES_DATA || []);
+  if (catalogSourceTabs) {
+    catalogSourceTabs.querySelectorAll('.catalog-source-tab').forEach((t) => {
+      t.classList.toggle('selected', t.dataset.source === src);
+      t.setAttribute('aria-selected', t.dataset.source === src ? 'true' : 'false');
+    });
+  }
+  if (catalogPerfumePlus) catalogPerfumePlus.style.display = esPerfume ? 'block' : 'none';
+  currentGenderFilter = 'todos';
+  currentGroupFilter = 'todos';
+  if (catalogGenderFilter) {
+    catalogGenderFilter.style.display = esPerfume ? 'flex' : 'none';
+    catalogGenderFilter.querySelectorAll('.catalog-gender-chip').forEach((c) => c.classList.toggle('selected', c.dataset.gender === 'todos'));
+  }
+  if (catalogGroupFilter) {
+    catalogGroupFilter.style.display = (!esPerfume && aromaBaseType === 'ambientales') ? 'flex' : 'none';
+    catalogGroupFilter.querySelectorAll('.catalog-gender-chip').forEach((c) => c.classList.toggle('selected', c.dataset.group === 'todos'));
+  }
+  if (catalogFeatured) {
+    const ctx = BUY_CONTEXTS[currentBuyContext];
+    catalogFeatured.style.display = (!esPerfume && catalogBuyMode && ctx && ctx.showFeatured && !buyAroma) ? 'block' : 'none';
+  }
+  if (catalogInput) {
+    catalogInput.placeholder = esPerfume ? 'Busca tu perfume por nombre o marca...' : 'Buscar por nombre o marca...';
+  }
+  if (catalogResults) catalogResults.scrollTop = 0;
+  filterCatalog(catalogInput ? catalogInput.value : '');
+}
+
+if (catalogSourceTabs) {
+  catalogSourceTabs.querySelectorAll('.catalog-source-tab').forEach((t) => {
+    t.addEventListener('click', () => setAromaSource(t.dataset.source));
+  });
+}
 let catalogOnSelect = null;
 let catalogBuyMode = false;
 let buyAroma = '';
@@ -559,7 +616,7 @@ function renderCatalogRows(data, opts) {
   catalogResults.innerHTML = html;
   catalogResults.querySelectorAll('.catalog-row').forEach((row) => {
     row.addEventListener('click', () => {
-      const name = row.dataset.name;
+      const name = valorAroma(row.dataset.name);
       if (catalogBuyMode) {
         setBuyAroma(name);
       } else if (typeof catalogOnSelect === 'function') {
@@ -567,7 +624,7 @@ function renderCatalogRows(data, opts) {
         closeCatalog();
         cb(name);
       } else {
-        selectAromaFromCatalog(currentCatalogType, name);
+        selectAromaFromCatalog(aromaBaseType || currentCatalogType, name);
         closeCatalog();
       }
     });
@@ -671,6 +728,17 @@ function openCatalog(type, onSelect, options) {
   currentCatalogType = effectiveType;
   currentCatalogData = effectiveType === 'perfumes' ? (window.PERFUMES_DATA || []) : (window.AMBIENTALES_DATA || []);
 
+  // Pestañas "Aromas ambientales / De tu perfume favorito": solo en
+  // catálogos de aroma ambiental.
+  aromaBaseType = effectiveType === 'perfumes' ? '' : effectiveType;
+  aromaSource = 'ambientales';
+  if (catalogSourceTabs) {
+    catalogSourceTabs.style.display = aromaBaseType ? 'flex' : 'none';
+    catalogSourceTabs.querySelectorAll('.catalog-source-tab').forEach((t) => t.classList.toggle('selected', t.dataset.source === 'ambientales'));
+  }
+  if (catalogPerfumePlus) catalogPerfumePlus.style.display = 'none';
+  if (catalogInput) catalogInput.placeholder = 'Buscar por nombre o marca...';
+
   currentGenderFilter = 'todos';
   if (catalogGenderFilter) {
     catalogGenderFilter.style.display = effectiveType === 'perfumes' ? 'flex' : 'none';
@@ -729,6 +797,8 @@ function closeCatalog() {
   catalogBuyMode = false;
   buyAroma = '';
   buyProductKey = '';
+  aromaBaseType = '';
+  aromaSource = 'ambientales';
 }
 
 document.querySelectorAll('[data-catalog]').forEach((btn) => {

@@ -635,6 +635,7 @@
             <span class="price serif">$600 <span style="font-family:'Jost',sans-serif;font-size:0.65rem;color:var(--muted);">MXN</span></span>
           </div>
         </div>
+        <p class="perfume-plus-badge">✨ También en el aroma de tu perfume favorito — elige entre más de 570 perfumes</p>
         <p class="catalog-cta-label">CATÁLOGOS</p>
         <button class="catalog-link" data-catalog="ambientales">Consulta los aromas en nuestro catálogo →</button>
         <div class="qty-control" data-qty>
@@ -735,6 +736,7 @@
       <div class="feature-copy">
         <p class="desc">Fórmula concentrada en frasco ámbar, lista para tu difusor NÚCLEO.
           Disponible en tres presentaciones — el aroma se elige del catálogo al momento del pedido.</p>
+        <p class="perfume-plus-badge">✨ También en el aroma de tu perfume favorito — elige entre más de 570 perfumes</p>
         <p class="catalog-cta-label">CATÁLOGOS</p>
         <button class="catalog-link" data-catalog="ambientales">Consulta los aromas en nuestro catálogo →</button>
         <div class="size-price-list">
@@ -796,6 +798,7 @@
 
     <div class="aroma-sub-picker reveal">
       <button class="catalog-link" data-catalog="aromas-sub">Elige el aroma inicial en el catálogo →</button>
+      <div style="text-align:center;"><p class="perfume-plus-badge">✨ También en el aroma de tu perfume favorito — elige entre más de 570 perfumes</p></div>
       <p class="aroma-sub-hint" id="aromaSubHint">Selecciona tu aroma antes de suscribirte — se aplicará a tu primera entrega.</p>
     </div>
 
@@ -1580,6 +1583,14 @@
         <p id="catalogModalSub">Escribe para buscar tu aroma favorito</p>
       </div>
       <button class="modal-close" id="catalogModalClose" aria-label="Cerrar catálogo">✕</button>
+    </div>
+    <!-- Pestañas: aromas ambientales o el aroma de un perfume (solo en catálogos de aroma ambiental) -->
+    <div class="catalog-source-tabs" id="catalogSourceTabs" style="display:none;" role="tablist">
+      <button type="button" class="catalog-source-tab selected" data-source="ambientales" role="tab">Aromas ambientales</button>
+      <button type="button" class="catalog-source-tab" data-source="perfumes" role="tab">✨ De tu perfume favorito</button>
+    </div>
+    <div class="catalog-perfume-plus" id="catalogPerfumePlus" style="display:none;">
+      <strong>✨ Exclusivo NÚCLEO</strong> — ¿Te encanta un perfume? Lo convertimos en aceite para tu difusor o en spray ambiental, para que tu espacio huela a tu fragancia favorita. Mismo precio, cualquier perfume del catálogo.
     </div>
     <input type="text" id="catalogSearchInput" class="catalog-search-input" placeholder="Buscar por nombre o marca...">
     <div class="catalog-gender-filter" id="catalogGenderFilter">
