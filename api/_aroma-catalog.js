@@ -601,7 +601,8 @@ function normalizarAroma(texto) {
 // Devuelve { marca, genero } o null si no está en el catálogo
 // (por ejemplo, si el cliente escribió un aroma no listado).
 function buscarAroma(nombreAroma) {
-  const key = normalizarAroma(nombreAroma);
+  // Aromas "de tu perfume favorito" llegan como "Nombre (perfume)".
+  const key = normalizarAroma(String(nombreAroma || '').replace(/\s*\(perfume\)\s*$/i, ''));
   return CATALOGO_AROMAS[key] || null;
 }
 
