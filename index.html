@@ -36,7 +36,7 @@
 <!-- ============ TIRA DE ANUNCIOS (rota sola, fija arriba) ============ -->
 <div class="announce-bar" id="announceBar" role="region" aria-label="Anuncios">
   <div class="announce-track" aria-live="off">
-    <button type="button" class="announce-msg is-active" data-open-welcome>10% en tu primera compra · <strong>Obtén tu código</strong></button>
+    <button type="button" class="announce-msg is-active" data-open-welcome>10% en perfumes, sprays y aceites · <strong>Obtén tu código</strong></button>
     <a class="announce-msg" href="#faq">🚚 Envío GRATIS en Monterrey desde $3,000 · A todo México desde $5,000</a>
     <a class="announce-msg" href="#suscripcion">Renta de difusores profesionales para tu negocio</a>
     <a class="announce-msg" href="#suscripcion-aromas">Suscripción mensual de aromas</a>
@@ -1468,6 +1468,7 @@
           <span>✓ Código <strong id="promoCodeLabel"></strong> — <strong id="promoCodeDesc"></strong> de descuento.</span>
           <button type="button" id="promoCodeQuitar">Quitar</button>
         </div>
+        <p class="promo-code-nota" id="promoCodeNota" hidden></p>
         <p class="envio-code-err" id="promoCodeErr"></p>
       </div>
       <div class="cart-email-capture" id="cartEmailCapture">
@@ -1811,7 +1812,7 @@
     <div class="welcome-popup-body">
       <div class="eyebrow">Bienvenida NÚCLEO</div>
       <h3 class="serif">10% de descuento <em>en tu primera compra</em></h3>
-      <p class="welcome-popup-scope">Válido en <strong>toda la tienda</strong>: difusores, perfumes, aceites ambientales, home sprays y suscripciones.</p>
+      <p class="welcome-popup-scope">Válido en <strong>perfumes, home sprays y aceites para difusor</strong>.</p>
 
       <!-- Paso 1: registro -->
       <form class="welcome-form" id="welcomeForm" novalidate>
@@ -2004,10 +2005,18 @@
     var $ = function (id) { return document.getElementById(id); };
     var money = function (n) { return '$' + Math.round(n).toLocaleString('es-MX') + ' MXN'; };
 
+    // Parte del carrito a la que aplica el código (el de bienvenida solo
+    // aplica a perfumes, home sprays y aceites).
+    function baseDescuento(total) {
+      if (!promo || !promo.soloEn) return total;
+      var porProd = window.nucleoCartPorProducto || {};
+      return promo.soloEn.reduce(function (s, k) { return s + (porProd[k] || 0); }, 0);
+    }
     function descuento(total) {
       if (!promo) return 0;
-      if (promo.percent_off) return Math.round(total * promo.percent_off) / 100;
-      return Math.min((promo.amount_off || 0) / 100, total);
+      var base = baseDescuento(total);
+      if (promo.percent_off) return Math.round(base * promo.percent_off) / 100;
+      return Math.min((promo.amount_off || 0) / 100, base);
     }
 
     window.nucleoPromoCode = function () { return promo ? promo.code : ''; };
@@ -2033,6 +2042,17 @@
         pct = Math.max(4, Math.round(neto / GRATIS_MTY * 100));
       }
       if (desc > 0) sub = 'Con tu descuento: ' + money(neto) + ' en productos. ' + sub;
+      var nota = $('promoCodeNota');
+      if (nota) {
+        if (promo && promo.soloEn) {
+          nota.textContent = desc > 0
+            ? 'Tu 10% de bienvenida se aplica a perfumes, home sprays y aceites: ahorras ' + money(desc) + '.'
+            : 'Tu código de bienvenida aplica solo en perfumes, home sprays y aceites para difusor.';
+          nota.hidden = false;
+        } else {
+          nota.hidden = true;
+        }
+      }
       $('cartFreeShipMsg').innerHTML = msg;
       $('cartFreeShipSub').textContent = sub;
       $('cartFreeShipBar').style.width = pct + '%';
@@ -2070,7 +2090,7 @@
       })
         .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Código no válido.'); return d; }); })
         .then(function (d) {
-          promo = { code: d.code, percent_off: d.percent_off, amount_off: d.amount_off };
+          promo = { code: d.code, percent_off: d.percent_off, amount_off: d.amount_off, soloEn: d.soloEn || null };
           try { sessionStorage.setItem(KEY, JSON.stringify(promo)); } catch (e) {}
           input.value = '';
           pintar();

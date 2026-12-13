@@ -3738,3 +3738,6 @@ textarea.review-input{ resize:vertical; min-height:96px; }
   border:1px solid var(--gold); background:rgba(184,144,94,0.10);
   color:var(--gold-2); font-size:0.76rem; letter-spacing:0.02em; line-height:1.4;
 }
+
+/* Código de bienvenida: en qué productos aplica */
+.promo-code-nota{ margin:6px 0 0; font-size:0.74rem; color:var(--gold-2); line-height:1.45; }

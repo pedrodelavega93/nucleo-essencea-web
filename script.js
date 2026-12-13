@@ -1679,6 +1679,12 @@ if (difusoresScrollBottom) {
 
     // Barra de envío gratis (se calcula en index.html con el descuento).
     window.nucleoCartContado = totalContado;
+    // Subtotal por producto (lo usa el código de bienvenida, que solo aplica
+    // a perfumes, home sprays y aceites).
+    window.nucleoCartPorProducto = cart.reduce((m, it) => {
+      m[it.productKey] = (m[it.productKey] || 0) + (Number(it.price) || 0) * (Number(it.quantity) || 0);
+      return m;
+    }, {});
     if (window.nucleoActualizarEnvioGratis) window.nucleoActualizarEnvioGratis(totalContado);
 
     itemsEl.querySelectorAll('.cart-item[data-index]').forEach((row) => {
