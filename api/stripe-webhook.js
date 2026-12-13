@@ -578,6 +578,16 @@ module.exports = async (req, res) => {
         : '';
     // Envío nacional: con código de cotización, o gratis por compra desde $5,000.
     const envioNacional = codigoEnvio || (/nacional/i.test(tarifaElegida) ? 'GRATIS por compra desde $5,000' : '');
+    // Código de bienvenida aplicado desde el carrito: ya se usó, se desactiva
+    // en Stripe para que no se pueda volver a usar.
+    const promoBienvenida = (session.metadata && session.metadata.promo_bienvenida_id) || '';
+    if (promoBienvenida) {
+      try {
+        await stripe.promotionCodes.update(promoBienvenida, { active: false });
+      } catch (e) {
+        console.error('[bienvenida] No se pudo desactivar el código:', e);
+      }
+    }
     if (codigoEnvio) {
       // El código ya se pagó: se marca como usado para que no se reutilice.
       try {

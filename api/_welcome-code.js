@@ -101,7 +101,7 @@ function correoCliente(nombre, codigo, origen) {
     <div style="font-family:Georgia,serif;font-size:26px;letter-spacing:4px;">NÚCLEO</div>
     <div style="font-family:Georgia,serif;font-style:italic;color:#b8905e;letter-spacing:5px;font-size:13px;margin-bottom:24px;">essences</div>
     <p style="font-size:15px;margin:0 0 6px;">${n ? '¡Hola, ' + n + '!' : '¡Hola!'}</p>
-    <p style="font-size:14px;color:#a89a8c;margin:0 0 20px;line-height:1.5;">Este es tu código personal de <strong style="color:#d9bd8e;">10% de descuento</strong> para tu primera compra. Aplica en todos nuestros productos.</p>
+    <p style="font-size:14px;color:#a89a8c;margin:0 0 20px;line-height:1.5;">Este es tu código personal de <strong style="color:#d9bd8e;">10% de descuento</strong> para tu primera compra. Aplica en perfumes, home sprays y aceites para difusor.</p>
     <div style="display:inline-block;border:1.5px dashed #b8905e;border-radius:8px;padding:12px 24px;font-size:22px;letter-spacing:3px;color:#d9bd8e;font-weight:bold;">${codigo}</div>
     <p style="font-size:12px;color:#a89a8c;margin:20px 0 24px;line-height:1.5;">Escríbelo en tu carrito, en «¿Tienes un código de descuento?», antes de pagar.<br>Válido una sola vez.</p>
     <a href="${origen}/#difusores" style="display:inline-block;background:#3a0e10;border:1px solid #b8905e;border-radius:40px;color:#efe6da;text-decoration:none;padding:13px 28px;font-size:12px;letter-spacing:3px;">IR A LA TIENDA</a>
@@ -190,7 +190,7 @@ module.exports = async (req, res) => {
         to: correo,
         subject: 'Tu 10% de bienvenida — NÚCLEO essences',
         html: correoCliente(nombre, promo.code, origen),
-        text: `Hola ${nombre}, tu código de 10% para tu primera compra en NÚCLEO essences es: ${promo.code}\nEscríbelo en "Agregar código promocional" al pagar. Válido una sola vez.`,
+        text: `Hola ${nombre}, tu código de 10% para tu primera compra en NÚCLEO essences es: ${promo.code}\nAplica en perfumes, home sprays y aceites para difusor. Escríbelo en tu carrito, en "¿Tienes un código de descuento?", antes de pagar. Válido una sola vez.`,
       });
       await resend.emails.send({
         from: REMITENTE,

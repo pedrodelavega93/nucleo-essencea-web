@@ -161,10 +161,29 @@ async function buscarPromo(code) {
   return {
     id: pc.id,
     code: pc.code,
+    couponId: coupon.id,
     percent_off: coupon.percent_off || 0,
     amount_off: !coupon.currency || coupon.currency === 'mxn' ? coupon.amount_off || 0 : 0,
     minimo: (pc.restrictions && pc.restrictions.minimum_amount) || 0,
   };
+}
+
+// ---------- CÓDIGO DE BIENVENIDA (10% primera compra) ----------
+// Solo aplica a perfumes, home sprays (aerosol) y aceites para difusor.
+// No aplica a difusores, CAR PRO, renta ni suscripciones.
+const PRODUCTOS_BIENVENIDA = ['perfume30', 'perfume60', 'perfume100', 'aerosol250', 'aceite250', 'aceite500', 'aceite1l'];
+let cuponBienvenidaCache = null;
+async function cuponBienvenida() {
+  if (process.env.WELCOME_COUPON_ID) return process.env.WELCOME_COUPON_ID;
+  if (cuponBienvenidaCache) return cuponBienvenidaCache;
+  const lista = await stripe.promotionCodes.list({ code: 'BIENVENIDO10', limit: 1 });
+  const pc = lista.data && lista.data[0];
+  const c = pc && (pc.coupon || (pc.promotion && pc.promotion.coupon));
+  cuponBienvenidaCache = c ? (typeof c === 'string' ? c : c.id) : '__sin_cupon__';
+  return cuponBienvenidaCache;
+}
+async function esCodigoBienvenida(promo) {
+  return !!promo && promo.couponId === (await cuponBienvenida());
 }
 
 function descuentoDe(promo, subtotalCentavos) {
@@ -243,7 +262,8 @@ module.exports = async (req, res) => {
       }
       const promo = await buscarPromo(req.body.code);
       if (!promo) { res.status(400).json({ error: 'Escribe tu código.' }); return; }
-      res.status(200).json({ code: promo.code, percent_off: promo.percent_off, amount_off: promo.amount_off, minimo: promo.minimo });
+      const soloEn = (await esCodigoBienvenida(promo)) ? PRODUCTOS_BIENVENIDA : null;
+      res.status(200).json({ code: promo.code, percent_off: promo.percent_off, amount_off: promo.amount_off, minimo: promo.minimo, soloEn });
     } catch (err) {
       if (err && err.status) res.status(err.status).json({ error: err.error });
       else { console.error('[promo] Error:', err); res.status(500).json({ error: 'No se pudo revisar el código. Intenta de nuevo.' }); }
@@ -435,7 +455,36 @@ module.exports = async (req, res) => {
         res.status(400).json({ error: 'Durante el Buen Fin no se aceptan códigos de descuento: ya tienes los precios especiales. Quita el código del carrito para continuar.' });
         return;
       }
-      const netoCentavos = subtotalCentavos - descuentoDe(promo, subtotalCentavos);
+      // Código de bienvenida: el 10% se aplica aquí, solo a perfumes, home
+      // sprays y aceites (Stripe no puede limitarlo por producto en este
+      // carrito). Al pagar, el webhook desactiva el código para que no se
+      // vuelva a usar.
+      const bienvenida = await esCodigoBienvenida(promo);
+      let descuentoCentavos = 0;
+      if (bienvenida) {
+        const elegibles = lineItems.filter((li, i) => renglones[i] && PRODUCTOS_BIENVENIDA.includes(renglones[i].item.productKey));
+        if (!elegibles.length) {
+          res.status(400).json({ error: 'Tu código de descuento de bienvenida aplica solo en perfumes, home sprays y aceites para difusor. Agrega alguno de esos productos o quita el código.' });
+          return;
+        }
+        const subElegible = elegibles.reduce((s, li) => s + li.price_data.unit_amount * li.quantity, 0);
+        if (promo.minimo && subElegible < promo.minimo) {
+          throw { status: 400, error: 'Ese código pide una compra mínima de $' + (promo.minimo / 100).toLocaleString('es-MX') + ' MXN en perfumes, home sprays o aceites.' };
+        }
+        elegibles.forEach((li) => {
+          const antes = li.price_data.unit_amount;
+          const nuevo = promo.percent_off
+            ? Math.round(antes * (100 - promo.percent_off) / 100)
+            : Math.max(0, antes - Math.round(promo.amount_off * antes / subElegible));
+          descuentoCentavos += (antes - nuevo) * li.quantity;
+          li.price_data.unit_amount = nuevo;
+          const etiqueta = promo.percent_off ? promo.percent_off + '% bienvenida' : 'descuento de bienvenida';
+          li.price_data.product_data.name = (li.price_data.product_data.name + ' · ' + etiqueta).slice(0, 250);
+        });
+      } else {
+        descuentoCentavos = descuentoDe(promo, subtotalCentavos);
+      }
+      const netoCentavos = subtotalCentavos - descuentoCentavos;
 
       // ---------- Pago "A Plazos" (solo si TODO el carrito es elegible) ----------
       // Validamos en el servidor, sin confiar en lo que mande el navegador —
@@ -504,10 +553,12 @@ module.exports = async (req, res) => {
       // gratis (si no, un código puesto al final bajaría el total debajo de
       // los $3,000 / $5,000 con el envío gratis ya otorgado). Durante el Buen
       // Fin no se aceptan códigos.
-      if (promo) {
+      // Los códigos se aplican SOLO desde el carrito (así se respeta en qué
+      // productos aplica el código de bienvenida y el envío gratis).
+      if (promo && !bienvenida) {
         sessionConfig.discounts = [{ promotion_code: promo.id }];
       } else {
-        sessionConfig.allow_promotion_codes = !esBuenFin && netoCentavos < ENVIO_GRATIS_MTY;
+        sessionConfig.allow_promotion_codes = false;
       }
 
       // Activa Meses Sin Intereses de Stripe únicamente en esta sesión — el
@@ -566,6 +617,8 @@ module.exports = async (req, res) => {
         precio_buen_fin: esBuenFin ? 'si' : 'no',
         regalo_perfumeros: String(regalo),
         codigo_descuento: promo ? promo.code : '',
+        promo_bienvenida_id: bienvenida ? promo.id : '',
+        descuento_bienvenida: bienvenida ? '$' + (descuentoCentavos / 100).toFixed(2) + ' MXN' : '',
         envio_nacional: envioCarrito.envio ? envioCarrito.envio.code + ' — $' + envioCarrito.envio.monto + ' MXN' : '',
       };
 
@@ -629,7 +682,8 @@ module.exports = async (req, res) => {
       line_items: [lineItem],
       shipping_address_collection: { allowed_countries: ['MX'] },
       phone_number_collection: { enabled: true },
-      allow_promotion_codes: true,
+      // El código de bienvenida no aplica a renta ni a suscripciones.
+      allow_promotion_codes: false,
       success_url: product.mode === 'subscription'
         ? origin + '/?pago=exitoso&sub=1&session_id={CHECKOUT_SESSION_ID}'
         : origin + '/?pago=exitoso',
@@ -647,8 +701,6 @@ module.exports = async (req, res) => {
         : (await stripe.prices.retrieve(product.price)).unit_amount;
       envioUnico = await opcionesDeEnvio(body, unitario);
       sessionConfig.shipping_options = envioUnico.opciones;
-      // Con envío gratis ya no se permite un código al final (ver carrito).
-      if (unitario >= ENVIO_GRATIS_MTY) sessionConfig.allow_promotion_codes = false;
     }
 
     // Construimos los custom_fields de forma incremental para no
