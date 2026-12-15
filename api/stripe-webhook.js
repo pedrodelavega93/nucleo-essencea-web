@@ -168,11 +168,18 @@ function obtenerDireccion(session) {
 // pedido también traiga dirección de instalación de difusor.
 function obtenerEnvio(session) {
   const envio = obtenerShippingDetails(session);
-  if (!envio) return { destinatario: '', direccion: '' };
+  if (!envio) return { destinatario: '', direccion: '', cp: '' };
   return {
     destinatario: envio.name || '',
     direccion: formatearDireccion(envio.address),
+    cp: (envio.address && envio.address.postal_code) || '',
   };
+}
+
+// Zona Metropolitana de Monterrey (igual que en create-checkout.js).
+function esZonaMonterrey(cp) {
+  const n = parseInt(String(cp || '').trim(), 10);
+  return (n >= 64000 && n <= 64999) || (n >= 66000 && n <= 66999) || (n >= 67000 && n <= 67499);
 }
 
 // Escapa texto para insertarlo de forma segura dentro del HTML.
@@ -325,6 +332,7 @@ function plantillaInterna({
   envioNacional,
   desglose,
   envio,
+  alertaEnvio,
 }) {
   const waNumero = telefonoParaWhatsApp(telefono);
   const waLink = waNumero ? 'https://wa.me/' + waNumero : '';
@@ -365,6 +373,9 @@ function plantillaInterna({
     }
     const dirEnvio = env.direccion || (direccion && direccion.etiqueta !== 'Dirección de instalación' ? direccion.valor : '');
     filas.push(['Dirección de envío', dirEnvio || '(sin dirección)']);
+    // Alerta si eligió envío de Monterrey pero su dirección es foránea
+    // (o si cambió el código postal entre el carrito y el pago).
+    if (alertaEnvio) filas.push(['⚠️ REVISAR ENVÍO', alertaEnvio]);
   }
   if (direccion && direccion.etiqueta === 'Dirección de instalación' && direccion.valor) {
     filas.push(['Dirección de instalación', direccion.valor]);
@@ -578,6 +589,14 @@ module.exports = async (req, res) => {
         : '';
     // Envío nacional: con código de cotización, o gratis por compra desde $5,000.
     const envioNacional = codigoEnvio || (/nacional/i.test(tarifaElegida) ? 'GRATIS por compra desde $5,000' : '');
+    // ¿Eligió envío local con una dirección foránea?
+    const datosEnvio = obtenerEnvio(session);
+    let alertaEnvio = '';
+    if (!recoleccion && !envioNacional && datosEnvio.cp && !esZonaMonterrey(datosEnvio.cp)) {
+      alertaEnvio = 'Eligió envío a domicilio de Monterrey, pero su C.P. (' + datosEnvio.cp + ') es FORÁNEO. Cotiza el envío y cóbrale la diferencia, o contáctalo antes de enviar.';
+    } else if (session.metadata && session.metadata.cp_carrito && datosEnvio.cp && session.metadata.cp_carrito !== datosEnvio.cp && !recoleccion) {
+      alertaEnvio = 'En el carrito puso el C.P. ' + session.metadata.cp_carrito + ' pero su dirección de envío tiene el C.P. ' + datosEnvio.cp + '. Revisa que el envío corresponda.';
+    }
     // Código de bienvenida aplicado desde el carrito: ya se usó, se desactiva
     // en Stripe para que no se pueda volver a usar.
     const promoBienvenida = (session.metadata && session.metadata.promo_bienvenida_id) || '';
@@ -666,7 +685,8 @@ module.exports = async (req, res) => {
       descuento,
       envioNacional,
       desglose,
-      envio: obtenerEnvio(session),
+      envio: datosEnvio,
+      alertaEnvio,
     });
 
     const { error: errorInterno } = await resend.emails.send({

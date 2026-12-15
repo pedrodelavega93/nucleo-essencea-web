@@ -33,13 +33,51 @@ const envios = require('./_envios');
 
 // Si el cliente trae un código de envío nacional válido, el pago de
 // Stripe muestra SOLO esa tarifa (monto cotizado). Si no, las normales.
+// ---------- CÓDIGO POSTAL DE ENTREGA ----------
+// Stripe no puede ocultar tarifas según la dirección, así que el carrito
+// pide el código postal ANTES de pagar y aquí solo se ofrecen las tarifas
+// que corresponden a esa zona.
+// Zona Metropolitana de Monterrey: C.P. 64000–64999 (Monterrey),
+// 66000–66999 (San Pedro, San Nicolás, Santa Catarina, Escobedo, Apodaca,
+// García) y 67000–67499 (Guadalupe, Juárez, Cadereyta).
+function cpValido(cp) { return /^\d{5}$/.test(String(cp || '').trim()); }
+function esZonaMonterrey(cp) {
+  const n = parseInt(String(cp).trim(), 10);
+  return (n >= 64000 && n <= 64999) || (n >= 66000 && n <= 66999) || (n >= 67000 && n <= 67499);
+}
+
 async function opcionesDeEnvio(body, netoCentavos) {
-  // Desde $5,000 el envío nacional ya es gratis: no hace falta código.
+  const cp = String((body && body.cp) || '').trim();
+  const recoger = tarifa('Recoger en: Abi Corpus Hair Studio (José Peón y Contreras 2125-A, Contry Sol, Guadalupe)', 0, 2, 5);
+
+  // Código de envío cotizado (y la compra no llega a $5,000): solo ese envío.
   if (body && body.envioCode && !(netoCentavos >= ENVIO_GRATIS_NACIONAL)) {
     const envio = await envios.buscar(body.envioCode);
-    return { opciones: envios.opcionStripe(envio), envio };
+    return { opciones: envios.opcionStripe(envio), envio, cp };
   }
-  return { opciones: buildShippingOptions(netoCentavos), envio: null };
+
+  if (!cpValido(cp)) {
+    throw { status: 400, error: 'Escribe en el carrito el código postal a donde enviaremos tu pedido (5 dígitos).' };
+  }
+
+  if (esZonaMonterrey(cp)) {
+    // Monterrey: envío local ($100 o gratis desde $3,000) o recoger.
+    const todas = buildShippingOptions(netoCentavos);
+    return { opciones: todas.filter((o) => !/nacional/i.test(o.shipping_rate_data.display_name)), envio: null, cp };
+  }
+
+  // Fuera de Monterrey
+  if (netoCentavos >= ENVIO_GRATIS_NACIONAL) {
+    return {
+      opciones: [tarifa('Envío nacional (fuera de Monterrey) — GRATIS por compra desde $5,000', 0, 3, 7), recoger],
+      envio: null,
+      cp,
+    };
+  }
+  throw {
+    status: 400,
+    error: 'Tu código postal (' + cp + ') está fuera de la Zona Metropolitana de Monterrey. Cotiza tu envío por WhatsApp con el botón del carrito y aplica tu código de envío para pagar. El envío nacional es gratis en compras desde $5,000.',
+  };
 }
 
 // Describe el aroma elegido. Los combos mandan varios aromas en un solo
@@ -618,6 +656,7 @@ module.exports = async (req, res) => {
         regalo_perfumeros: String(regalo),
         codigo_descuento: promo ? promo.code : '',
         promo_bienvenida_id: bienvenida ? promo.id : '',
+        cp_carrito: envioCarrito.cp || '',
         descuento_bienvenida: bienvenida ? '$' + (descuentoCentavos / 100).toFixed(2) + ' MXN' : '',
         envio_nacional: envioCarrito.envio ? envioCarrito.envio.code + ' — $' + envioCarrito.envio.monto + ' MXN' : '',
       };
