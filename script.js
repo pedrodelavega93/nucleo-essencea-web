@@ -375,7 +375,7 @@ async function goToCheckout(btn) {
     const resp = await fetch('/api/create-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productKey, aroma, envioCode: window.nucleoEnvioCode ? window.nucleoEnvioCode() : '' }),
+      body: JSON.stringify({ productKey, aroma, envioCode: window.nucleoEnvioCode ? window.nucleoEnvioCode() : '', cp: window.nucleoCP ? window.nucleoCP() : '' }),
     });
     const data = await resp.json();
     if (data.url) {
@@ -1741,6 +1741,14 @@ if (difusoresScrollBottom) {
 
   payBtn.addEventListener('click', async () => {
     if (!cart.length) return;
+    // El código postal define qué envíos se ofrecen (salvo que traiga
+    // un código de envío cotizado).
+    const cpCarrito = window.nucleoCP ? window.nucleoCP() : '';
+    const traeCodigoEnvio = window.nucleoEnvioCode && window.nucleoEnvioCode();
+    if (!/^\d{5}$/.test(cpCarrito) && !traeCodigoEnvio) {
+      if (window.nucleoCPFalta) window.nucleoCPFalta();
+      return;
+    }
     const original = payBtn.innerHTML;
     payBtn.textContent = 'Abriendo pago…';
     payBtn.disabled = true;
@@ -1765,6 +1773,8 @@ if (difusoresScrollBottom) {
           envioCode: window.nucleoEnvioCode ? window.nucleoEnvioCode() : '',
           // Código de descuento aplicado en el carrito (si hay).
           promoCode: window.nucleoPromoCode ? window.nucleoPromoCode() : '',
+          // Código postal de entrega (define las tarifas de envío).
+          cp: cpCarrito,
         }),
       });
       const data = await resp.json();
@@ -1781,6 +1791,12 @@ if (difusoresScrollBottom) {
       throw new Error(data.error || 'Sin URL de pago');
     } catch (err) {
       console.error('No se pudo abrir el checkout del carrito:', err);
+      // Avisos de envío (código postal fuera de Monterrey, etc.): se muestran
+      // en el carrito, junto al código postal, en lugar de una alerta.
+      if (err && /código postal/i.test(err.message || '') && window.nucleoCPError) {
+        window.nucleoCPError(err.message);
+        return;
+      }
       alert(
         'No pudimos abrir el pago en este momento.\n\n' +
         'Detalle: ' + (err && err.message ? err.message : 'error desconocido') +

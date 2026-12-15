@@ -3741,3 +3741,18 @@ textarea.review-input{ resize:vertical; min-height:96px; }
 
 /* Código de bienvenida: en qué productos aplica */
 .promo-code-nota{ margin:6px 0 0; font-size:0.74rem; color:var(--gold-2); line-height:1.45; }
+
+/* ============================================================
+   CARRITO: CÓDIGO POSTAL DE ENTREGA
+   ============================================================ */
+.cart-cp{ margin:8px 0 10px; }
+.cart-cp label{ display:block; font-size:0.78rem; color:var(--cream); margin-bottom:6px; letter-spacing:0.02em; }
+.cart-cp input{
+  width:100%; padding:11px 12px; background:var(--black); border:1px solid var(--gold); border-radius:6px;
+  color:var(--cream); font-family:'Jost',sans-serif; font-size:16px; letter-spacing:0.12em;
+}
+.cart-cp input:focus{ outline:none; border-color:var(--gold-2); }
+.cart-cp-msg{ margin:6px 0 0; font-size:0.74rem; color:var(--muted); line-height:1.45; }
+.cart-cp-msg.mty{ color:#a9dcb2; }
+.cart-cp-msg.foraneo{ color:var(--gold-2); }
+.cart-cp-msg.error{ color:#e08a8a; }
