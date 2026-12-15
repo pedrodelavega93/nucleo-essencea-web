@@ -608,20 +608,9 @@ module.exports = async (req, res) => {
         };
       }
 
-      const customFields = [];
-
-      // Dirección de instalación solo si el carrito incluye algún difusor.
-      if (hayDifusor) {
-        customFields.push({
-          key: 'direccion_instalacion',
-          label: { type: 'custom', custom: 'Dirección de instalación del difusor' },
-          type: 'text',
-          optional: false,
-          text: { minimum_length: 10, maximum_length: 200 },
-        });
-      }
-
-      if (customFields.length) sessionConfig.custom_fields = customFields;
+      // La "Dirección de instalación" solo se pide en la RENTA de difusores
+      // (flujo de suscripción, más abajo). En compras del carrito no aplica:
+      // basta con la dirección de envío.
 
       // Mensaje sobre el botón de pago: método de entrega + (si aplica) instalación.
       const mensajes = [];
@@ -635,9 +624,6 @@ module.exports = async (req, res) => {
           'Elige tu método de entrega arriba. Si seleccionas "Recoger en Abi Corpus Hair Studio", te avisaremos por correo o WhatsApp cuando tu pedido esté listo para recoger. ¿Estás fuera de Monterrey? Cotiza tu envío nacional por WhatsApp al 81 1655 1406 antes de pagar.'
         );
       }
-      if (hayDifusor) {
-        mensajes.push('En la dirección de instalación del difusor incluye calle, número, colonia y código postal.');
-      }
       if (esPlazos) {
         mensajes.push(
           `El precio ya incluye el costo de administración por financiamiento con tarjeta de crédito. Selecciona el plan a ${mesesPlazos} meses cuando tu tarjeta lo muestre como opción.`
@@ -649,8 +635,8 @@ module.exports = async (req, res) => {
       sessionConfig.metadata = {
         tipo_pedido: 'carrito',
         resumen_pedido: resumenPartes.join(' | ').slice(0, 500),
-        requiere_instalacion: hayDifusor ? 'si' : 'no',
-        campo_instalacion_key: hayDifusor ? 'direccion_instalacion' : '',
+        requiere_instalacion: 'no',
+        campo_instalacion_key: '',
         plan_pago: esPlazos ? ('plazos_' + mesesPlazos + 'm') : 'contado',
         precio_buen_fin: esBuenFin ? 'si' : 'no',
         regalo_perfumeros: String(regalo),
@@ -759,9 +745,8 @@ module.exports = async (req, res) => {
     // 2) Dirección de instalación del difusor — solo para difusores y
     //    planes de RENTA de difusores (implican instalación física).
     //    La Suscripción de Aromas NO instala equipo, así que se excluye.
-    const requiereInstalacion =
-      (product.mode === 'subscription' && !product.aromaSub) ||
-      DIFUSOR_KEYS.includes(productKey);
+    // Solo la RENTA de difusores lleva instalación.
+    const requiereInstalacion = product.mode === 'subscription' && !product.aromaSub;
 
     if (requiereInstalacion) {
       customFields.push({
