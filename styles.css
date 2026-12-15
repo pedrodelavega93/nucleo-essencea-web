@@ -3756,3 +3756,46 @@ textarea.review-input{ resize:vertical; min-height:96px; }
 .cart-cp-msg.mty{ color:#a9dcb2; }
 .cart-cp-msg.foraneo{ color:var(--gold-2); }
 .cart-cp-msg.error{ color:#e08a8a; }
+
+/* ============================================================
+   CATÁLOGO EN COMPUTADORA: MÁS ESPACIO PARA LA LISTA
+   Antes el encabezado (pestañas, buscador, filtros y avisos) quedaba fijo
+   y la lista se veía en una franja pequeña. Ahora el catálogo es más ancho
+   y alto, y todo se desplaza junto, como en el celular: al bajar, la lista
+   ocupa toda la ventana. El panel de compra queda fijo abajo.
+   ============================================================ */
+@media (min-width:641px){
+  .catalog-modal{ padding:3vh 20px; align-items:center; }
+  .catalog-modal-inner{
+    max-width:760px;
+    height:94vh;
+    max-height:94vh;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .catalog-results{
+    overflow-y:visible;
+    flex:none;
+    min-height:0;
+    padding:8px 28px 28px;
+  }
+  .catalog-row{ padding:14px 12px; margin:0 -12px; }
+  .catalog-row .cr-name{ font-size:1.02rem; }
+  .catalog-row .cr-meta{ font-size:0.82rem; }
+  .catalog-buy{
+    position:sticky;
+    bottom:0;
+    z-index:4;
+    box-shadow:0 -10px 24px rgba(0,0,0,0.35);
+  }
+  .catalog-modal-head{ position:relative; }
+}
+
+/* Notas largas (p. ej. Palacio de Hierro): que bajen de línea en lugar
+   de salirse de la pantalla. */
+.catalog-row .cr-meta{
+  white-space:normal;
+  flex:0 1 60%;
+  max-width:60%;
+}
+.catalog-row .cr-name{ flex:1 1 auto; min-width:0; }
