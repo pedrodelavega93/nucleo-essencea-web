@@ -459,7 +459,6 @@ const BUY_CONTEXTS = {
     showFeatured: false,
     sizes: [
       { productKey: 'perfume30', label: '30 ml', price: 280 },
-      { productKey: 'perfume60', label: '60 ml', price: 390 },
       { productKey: 'perfume100', label: '100 ml', price: 600 },
     ],
   },
@@ -1261,7 +1260,6 @@ if (difusoresScrollBottom) {
     carpro:     { name: 'CAR PRO',          price: 1599 },
     aerosol250: { name: 'Home Spray 250 ml', price: 600 },
     perfume30:  { name: 'Perfume 30 ml',    price: 280 },
-    perfume60:  { name: 'Perfume 60 ml',    price: 390 },
     perfume100: { name: 'Perfume 100 ml',   price: 600 },
     aceite250:  { name: 'Aceite 250 ml',    price: 900 },
     aceite500:  { name: 'Aceite 500 ml',    price: 1300 },
@@ -1318,6 +1316,10 @@ if (difusoresScrollBottom) {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
     if (raw) cart = JSON.parse(raw) || [];
   } catch (e) { cart = []; }
+  // Quita del carrito guardado productos que ya no se venden (p. ej. el
+  // perfume de 60 ml).
+  cart = cart.filter((it) => it && (PRODUCT_INFO[it.productKey]
+    || (typeof BUEN_FIN !== 'undefined' && BUEN_FIN.combos && BUEN_FIN.combos[it.productKey])));
 
   function persistCart() {
     try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); } catch (e) {}
