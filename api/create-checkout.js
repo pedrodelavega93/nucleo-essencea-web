@@ -114,7 +114,7 @@ const CARD_FEE_FIXED_CENTS = 300; // $3 MXN, en centavos
 
 const PRODUCTS = {
   perfume30:  { price: 'price_1Tv3HPB3WyWa7QbIkGZYMj9D',  mode: 'payment' },
-  perfume60:  { price: 'price_1Tv3HlB3WyWa7QbIAcw4YoAz',  mode: 'payment' },
+  // perfume60 (60 ml) dejó de venderse en dic 2026.
   perfume100: { price: 'price_1Tv3HyB3WyWa7QbILGlyxXhC', mode: 'payment' },
   aerosol250: { price: 'price_1Tv3GXB3WyWa7QbI0f144C2n',    mode: 'payment' },
   aceite250:  { price: 'price_1Tv3IZB3WyWa7QbI7tGML2Gm',  mode: 'payment' },
@@ -209,7 +209,7 @@ async function buscarPromo(code) {
 // ---------- CÓDIGO DE BIENVENIDA (10% primera compra) ----------
 // Solo aplica a perfumes, home sprays (aerosol) y aceites para difusor.
 // No aplica a difusores, CAR PRO, renta ni suscripciones.
-const PRODUCTOS_BIENVENIDA = ['perfume30', 'perfume60', 'perfume100', 'aerosol250', 'aceite250', 'aceite500', 'aceite1l'];
+const PRODUCTOS_BIENVENIDA = ['perfume30', 'perfume100', 'aerosol250', 'aceite250', 'aceite500', 'aceite1l'];
 let cuponBienvenidaCache = null;
 async function cuponBienvenida() {
   if (process.env.WELCOME_COUPON_ID) return process.env.WELCOME_COUPON_ID;
