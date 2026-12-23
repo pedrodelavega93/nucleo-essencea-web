@@ -197,6 +197,7 @@ function plantillaResena(g) {
     <a href="${LIGA_RESENA}" style="display:inline-block;background:#b8905e;color:#111;border-radius:40px;text-decoration:none;padding:14px 30px;font-size:13px;font-weight:bold;letter-spacing:2px;">DEJAR MI RESEÑA</a>
     <p style="font-size:12px;color:#a89a8c;line-height:1.6;margin:24px 0 0;">Si tu pedido aún no llega o tuviste algún problema, respóndenos este correo o escríbenos por WhatsApp al 81 1655 1406 y lo resolvemos.</p>
     <p style="font-size:13px;color:#efe6da;margin:18px 0 0;">¡Gracias por tu compra! ✨</p>
+    <div style="display:none;font-size:1px;color:#1a1512;max-height:0;overflow:hidden;">${esc(g.id || '')}-${Date.now()}</div>
   </div>
 </div>`;
 }
@@ -221,7 +222,9 @@ async function correoResena(g) {
     from: REMITENTE,
     to: g.correo,
     bcc: CORREO_INTERNO,
-    subject: 'Tu pedido ya fue entregado ✨ ¿Nos dejas tu reseña?',
+    // El nombre en el asunto evita que Gmail junte las copias de varios
+    // clientes en una conversación y esconda el contenido repetido.
+    subject: `${g.nombre ? g.nombre.split(' ')[0] + ', tu' : 'Tu'} pedido ya fue entregado ✨ ¿Nos dejas tu reseña?`,
     html: plantillaResena(g),
     text: textoResena(g),
   });
