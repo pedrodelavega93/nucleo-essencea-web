@@ -400,6 +400,9 @@ module.exports = async (req, res) => {
       case 'guiaSend':
         resultado = await guias.enviar(body);
         break;
+      case 'guiaEntregado':
+        resultado = await guias.marcarEntregado(body);
+        break;
       case 'guiaList':
         resultado = await guias.listar();
         break;

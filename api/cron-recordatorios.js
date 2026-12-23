@@ -95,6 +95,17 @@ module.exports = async (req, res) => {
   const enviados = [];
   const fallidos = [];
 
+  // Correos de reseña a los 7 días hábiles de enviar la guía (envíos
+  // nacionales). Va aparte para que un error aquí no frene los
+  // recordatorios de suscripciones. Ver api/_guias.js.
+  let resenas = null;
+  try {
+    resenas = await require('./_guias').recordatoriosResena();
+  } catch (errResenas) {
+    console.error('[cron-recordatorios] Error en reseñas de guías:', errResenas);
+    resenas = { error: errResenas.error || errResenas.message };
+  }
+
   try {
     let startingAfter;
     while (true) {
@@ -153,7 +164,7 @@ module.exports = async (req, res) => {
       startingAfter = page.data[page.data.length - 1].id;
     }
 
-    res.status(200).json({ ok: true, enviados: enviados.length, fallidos: fallidos.length, detalle: { enviados, fallidos } });
+    res.status(200).json({ ok: true, enviados: enviados.length, fallidos: fallidos.length, detalle: { enviados, fallidos }, resenas });
   } catch (err) {
     console.error('[cron-recordatorios] Error:', err);
     res.status(500).json({ error: err.message || 'Ocurrió un error inesperado.' });
