@@ -86,13 +86,14 @@ async function enviar(body) {
     tiempo: limpiar(body.tiempo, 60),
   };
   if (!g.paqueteria) throw { status: 400, error: 'Elige la paquetería.' };
-  if (g.guia.length < 4) throw { status: 400, error: 'Escribe el número de guía.' };
+  const yaEntregado = body.yaEntregado === true;
+  if (!yaEntregado && g.guia.length < 4) throw { status: 400, error: 'Escribe el número de guía.' };
   if (g.liga && !/^https?:\/\//i.test(g.liga)) throw { status: 400, error: 'La liga de rastreo debe empezar con https://' };
   if (g.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(g.correo)) throw { status: 400, error: 'Revisa el correo del cliente.' };
   if (!g.correo && !g.telefono) throw { status: 400, error: 'Escribe el WhatsApp o el correo del cliente.' };
 
   let correoEnviado = false;
-  if (g.correo) {
+  if (g.correo && !yaEntregado) {
     if (!process.env.RESEND_API_KEY) throw { status: 500, error: 'Falta RESEND_API_KEY para enviar correos.' };
     const { Resend } = require('resend');
     const resend = new Resend(process.env.RESEND_API_KEY);
@@ -109,8 +110,13 @@ async function enviar(body) {
   }
 
   const registro = Object.assign({ id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), enviado: new Date().toISOString(), correoEnviado }, g);
+  if (yaEntregado) registro.yaEntregado = true; // envío pasado: solo registro + reseña
   await kv(['LPUSH', LISTA, JSON.stringify(registro)]);
   await kv(['LTRIM', LISTA, '0', '99']);
+  if (yaEntregado) {
+    const r = await marcarEntregado({ id: registro.id });
+    return { guia: registro, resena: r.resena };
+  }
   return { guia: registro };
 }
 
