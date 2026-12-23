@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>NÚCLEO essences — Enviar guía</title>
+<title>NÚCLEO essences — Guías y entregas</title>
 <link rel="stylesheet" href="styles.css">
 <style>
   body{ background:var(--black); }
@@ -16,6 +16,12 @@
   .gu-btn.ghost{ background:transparent; color:var(--gold-2); border:1px solid var(--line); }
   .gu-btn.wa{ background:#25d366; color:#08210f; }
   .gu-btn:disabled{ opacity:0.5; cursor:default; }
+  .gu-title{ font-family:'Playfair Display', serif; font-size:1.6rem; color:var(--cream); margin:-6px 0 18px; }
+  .gu-check{ display:flex; gap:12px; align-items:flex-start; background:var(--black); border:1px solid var(--line); border-radius:8px; padding:14px; margin:6px 0 4px; cursor:pointer; }
+  .gu-check input{ width:20px; height:20px; margin:2px 0 0; accent-color:#8fce9b; flex:none; }
+  .gu-check b{ display:block; font-size:0.9rem; color:var(--cream); }
+  .gu-check span{ display:block; font-size:0.78rem; color:var(--muted); margin-top:3px; line-height:1.45; }
+  .gu-check.on{ border-color:#2f5a38; }
   .gu-card{ background:var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:20px; margin-bottom:18px; }
   .gu-card h2{ font-family:'Playfair Display', serif; font-size:1.25rem; margin:0 0 6px; color:var(--gold-2); }
   .gu-card p.sub{ color:var(--muted); font-size:0.84rem; margin:0 0 10px; }
@@ -48,7 +54,7 @@
 <body>
 
 <div id="gate">
-  <h1 class="serif">Enviar guía</h1>
+  <h1 class="serif">Guías y entregas</h1>
   <p>Acceso privado — NÚCLEO essences</p>
   <input type="password" class="gu-input" id="gatePassword" placeholder="Contraseña del panel">
   <button class="gu-btn" id="gateBtn">Entrar</button>
@@ -59,14 +65,20 @@
   <div class="gu-top">
     <div class="wordmark">NÚCLEO<em>essences</em></div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <a class="gu-btn ghost" href="/cotizaciones">Envíos nacionales</a>
+      <a class="gu-btn ghost" href="/cotizaciones">💲 Códigos de envío</a>
       <a class="gu-btn ghost" href="/admin">← Panel</a>
     </div>
   </div>
+  <h1 class="gu-title">📦 Guías y entregas</h1>
 
   <div class="gu-card">
     <h2>📦 Avisar guía de rastreo</h2>
     <p class="sub">Llena los datos del envío. Al tocar enviar, al cliente le llega un correo con su guía (a ti te llega copia) y se abre WhatsApp con el mensaje listo para su número: solo tocas enviar.</p>
+
+    <label class="gu-check" id="yaWrap">
+      <input type="checkbox" id="yaEntregado">
+      <div><b>Este pedido ya fue entregado</b><span>Para registrar un envío pasado: no se manda la guía, solo se le pide su reseña al cliente (correo + WhatsApp) y queda marcado como entregado.</span></div>
+    </label>
 
     <div class="gu-grid">
       <div>
@@ -106,11 +118,13 @@
       <input class="gu-input" id="otra" type="text" maxlength="40">
     </div>
 
+    <div id="soloEnvio">
     <label class="gu-label" for="liga">Liga de rastreo (opcional — cópiala del comprobante o de la página de la paquetería)</label>
     <input class="gu-input" id="liga" type="url" maxlength="400" placeholder="https://...">
 
     <label class="gu-label" for="tiempo">Entrega estimada</label>
     <input class="gu-input" id="tiempo" type="text" maxlength="60" value="3 a 7 días hábiles">
+    </div>
 
     <label class="gu-label">Vista previa del mensaje de WhatsApp</label>
     <div class="gu-preview" id="preview"></div>
@@ -155,6 +169,7 @@
       guia: $('guia').value.trim(),
       liga: $('liga').value.trim(),
       tiempo: $('tiempo').value.trim(),
+      yaEntregado: $('yaEntregado').checked,
     };
   }
 
@@ -183,11 +198,19 @@
     return d.length >= 12 ? d : '';
   }
 
+  const TXT_BTN = 'Enviar al cliente (correo + WhatsApp)';
+  const TXT_BTN_YA = 'Registrar y pedir reseña (correo + WhatsApp)';
+  function textoWa(d) { return d.yaEntregado ? mensajeResena(d) : mensaje(d); }
   function actualizar() {
+    const ya = $('yaEntregado').checked;
     $('otraWrap').style.display = $('paqueteria').value === 'Otra' ? 'block' : 'none';
-    $('preview').textContent = mensaje(datos());
+    $('soloEnvio').style.display = ya ? 'none' : 'block';
+    $('yaWrap').classList.toggle('on', ya);
+    $('guia').placeholder = ya ? 'Opcional si ya no la tienes' : 'Ej. 123456789012';
+    if (!$('btnEnviar').disabled) $('btnEnviar').textContent = ya ? TXT_BTN_YA : TXT_BTN;
+    $('preview').textContent = textoWa(datos());
   }
-  ['nombre', 'telefono', 'correo', 'paqueteria', 'guia', 'liga', 'tiempo', 'otra'].forEach((id) => {
+  ['nombre', 'telefono', 'correo', 'paqueteria', 'guia', 'liga', 'tiempo', 'otra', 'yaEntregado'].forEach((id) => {
     $(id).addEventListener('input', actualizar);
     $(id).addEventListener('change', actualizar);
   });
@@ -197,7 +220,7 @@
   $('btnEnviar').addEventListener('click', async () => {
     const d = datos();
     if (!d.paqueteria) return setMsg('Escribe el nombre de la paquetería.');
-    if (d.guia.length < 4) return setMsg('Escribe el número de guía.');
+    if (!d.yaEntregado && d.guia.length < 4) return setMsg('Escribe el número de guía.');
     const wa = telefonoWa(d.telefono);
     if (d.telefono && !wa) return setMsg('Revisa el WhatsApp: deben ser 10 dígitos.');
     if (!wa && !d.correo) return setMsg('Escribe el WhatsApp o el correo del cliente.');
@@ -212,25 +235,28 @@
       const r = await api('guiaSend', d);
       const partes = [];
       if (r.guia.correoEnviado) partes.push('✓ Correo enviado a ' + d.correo);
+      if (d.yaEntregado && d.correo) partes.push('✓ Registrado como entregado · correo de reseña enviado a ' + d.correo);
+      else if (d.yaEntregado) partes.push('✓ Registrado como entregado');
       if (wa) {
-        const url = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(mensaje(d));
+        const url = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(textoWa(d));
         if (ventana) ventana.location.href = url; else window.location.href = url;
         partes.push('✓ WhatsApp abierto: toca enviar en el chat');
       }
       setMsg(partes.join(' · '), true);
       ['guia', 'liga'].forEach((id) => { $(id).value = ''; });
+      if (d.yaEntregado) { ['nombre', 'telefono', 'correo'].forEach((id) => { $(id).value = ''; }); $('yaEntregado').checked = false; }
       cargar();
     } catch (err) {
       if (ventana) ventana.close();
       setMsg(err.message);
     } finally {
-      btn.disabled = false; btn.textContent = 'Enviar al cliente (correo + WhatsApp)';
+      btn.disabled = false;
       actualizar();
     }
   });
 
   $('btnCopiar').addEventListener('click', async () => {
-    const t = mensaje(datos());
+    const t = textoWa(datos());
     try { await navigator.clipboard.writeText(t); $('btnCopiar').textContent = '✓ Copiado'; }
     catch (e) { prompt('Copia este mensaje:', t); }
     setTimeout(() => { $('btnCopiar').textContent = 'Solo copiar mensaje'; }, 2000);
@@ -328,7 +354,7 @@
     guias.forEach((g) => {
       const fila = document.createElement('div'); fila.className = 'gu-item';
       const t = document.createElement('div'); t.className = 't';
-      t.textContent = (g.nombre || 'Cliente') + ' — ' + g.paqueteria + ' ' + g.guia;
+      t.textContent = (g.nombre || 'Cliente') + ' — ' + g.paqueteria + (g.guia ? ' ' + g.guia : '');
       const i = document.createElement('div'); i.className = 'i';
       let f = '';
       try { f = new Date(g.enviado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) {}
