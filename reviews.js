@@ -315,4 +315,14 @@
   });
 
   cargarResenas();
+
+  // Liga del correo/WhatsApp de "tu pedido ya fue entregado":
+  // /?resena=1#resenas abre directo el formulario de reseña.
+  try {
+    if (new URLSearchParams(window.location.search).get('resena') === '1') {
+      var sec = $('resenas');
+      if (sec) sec.scrollIntoView();
+      setTimeout(abrirModal, 400);
+    }
+  } catch (e) {}
 })();

@@ -33,6 +33,11 @@
   .gu-item:first-child{ border-top:none; }
   .gu-item .t{ font-weight:600; }
   .gu-item .i{ color:var(--muted); font-size:0.78rem; margin-top:2px; }
+  .gu-item .r{ font-size:0.78rem; margin-top:6px; color:var(--gold-2); }
+  .gu-item .r.ok{ color:#8fce9b; }
+  .gu-item .acc{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .gu-item .acc .gu-btn{ padding:9px 12px; font-size:0.78rem; }
+  .gu-item .acc .gu-btn.ok{ background:transparent; color:#8fce9b; border:1px solid #2f5a38; }
   #gate{ max-width:360px; margin:14vh auto; text-align:center; padding:0 16px; }
   #gate h1{ font-family:'Playfair Display', serif; font-size:1.6rem; margin:0 0 8px; }
   #gate p{ color:var(--muted); font-size:0.9rem; margin:0 0 24px; }
@@ -231,6 +236,91 @@
     setTimeout(() => { $('btnCopiar').textContent = 'Solo copiar mensaje'; }, 2000);
   });
 
+  // ---- Reseñas después de la entrega ----
+  const LIGA_RESENA = 'https://www.nucleoessences.com/?resena=1#resenas';
+  function diaLegible(iso) {
+    try { return new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }); }
+    catch (e) { return String(iso).slice(0, 10); }
+  }
+  function mensajeResena(g) {
+    return [
+      '¡Hola' + (g.nombre ? ', ' + g.nombre.split(' ')[0] : '') + '! ✨',
+      '',
+      'Vimos que tu pedido de NÚCLEO essences ya fue entregado. Esperamos que estés disfrutando tus aromas.',
+      '',
+      '¿Nos regalas un minuto para dejarnos tu reseña? Nos ayuda muchísimo:',
+      LIGA_RESENA,
+      '',
+      '¡Gracias por tu compra!',
+      'NÚCLEO essences',
+    ].join('\n');
+  }
+  function estadoResena(g) {
+    const r = document.createElement('div'); r.className = 'r';
+    if (g.resena && g.resena.modo === 'entregado') {
+      r.className = 'r ok';
+      r.textContent = '✓ Entregado · reseña pedida el ' + diaLegible(diaLocal(g.resena.fecha)) + (g.resena.correo ? ' (correo + WhatsApp)' : ' (WhatsApp)');
+    } else if (g.resena) {
+      r.className = 'r ok';
+      r.textContent = '✓ Reseña pedida por correo automáticamente el ' + diaLegible(diaLocal(g.resena.fecha));
+    } else if (g.resenaVencida) {
+      r.textContent = '';
+    } else if (g.correo) {
+      r.textContent = '⏳ Correo de reseña programado para el ' + diaLegible(g.resenaProgramada) + ' (7 días hábiles)';
+    } else {
+      r.textContent = 'Sin correo: la reseña se pide con el botón Entregado (por WhatsApp)';
+    }
+    return r;
+  }
+  function diaLocal(iso) {
+    const d = new Date(iso);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function acciones(g) {
+    const box = document.createElement('div'); box.className = 'acc';
+    const wa = telefonoWa(g.telefono);
+    if (g.liga) {
+      const a = document.createElement('a'); a.className = 'gu-btn ghost'; a.textContent = '🔎 Rastrear';
+      a.href = g.liga; a.target = '_blank'; a.rel = 'noopener';
+      box.appendChild(a);
+    }
+    if (wa) {
+      const a = document.createElement('a'); a.className = 'gu-btn ghost'; a.textContent = '💬 Abrir chat';
+      a.href = 'https://wa.me/' + wa; a.target = '_blank'; a.rel = 'noopener';
+      box.appendChild(a);
+    }
+    if (g.resena) {
+      const b = document.createElement('span'); b.className = 'gu-btn ok'; b.textContent = g.resena.modo === 'entregado' ? '✓ Entregado' : '✓ Reseña pedida';
+      box.appendChild(b);
+    } else {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'gu-btn'; b.textContent = '✓ Entregado';
+      b.addEventListener('click', () => entregado(g, b));
+      box.appendChild(b);
+    }
+    return box;
+  }
+  async function entregado(g, btn) {
+    const quien = g.nombre || 'el cliente';
+    const como = [g.correo ? 'correo' : '', telefonoWa(g.telefono) ? 'WhatsApp (se abre con el mensaje listo)' : ''].filter(Boolean).join(' y por ');
+    if (!confirm('¿Confirmas que ' + quien + ' ya recibió su pedido?\n\nSe le pedirá su reseña por ' + como + ' y ya no se le mandará el correo automático.')) return;
+    const wa = telefonoWa(g.telefono);
+    const ventana = wa ? window.open('', '_blank') : null;
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      const r = await api('guiaEntregado', { id: g.id });
+      if (wa) {
+        const url = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(mensajeResena(g));
+        if (r.ya) { if (ventana) ventana.close(); }
+        else if (ventana) ventana.location.href = url; else window.location.href = url;
+      }
+      cargar();
+    } catch (err) {
+      if (ventana) ventana.close();
+      alert(err.message);
+      btn.disabled = false; btn.textContent = '✓ Entregado';
+    }
+  }
+
   function pintarLista(guias) {
     const cont = $('lista');
     cont.innerHTML = '';
@@ -243,7 +333,7 @@
       let f = '';
       try { f = new Date(g.enviado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) {}
       i.textContent = [f, g.telefono ? 'WhatsApp ' + g.telefono : '', g.correoEnviado ? 'correo ✓' : ''].filter(Boolean).join(' · ');
-      fila.append(t, i);
+      fila.append(t, i, estadoResena(g), acciones(g));
       cont.appendChild(fila);
     });
   }
